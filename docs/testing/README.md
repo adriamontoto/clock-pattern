@@ -10,6 +10,7 @@ Clock Pattern is most useful when tests need stable time. Instead of freezing gl
 | `MockClock` | The test also needs call assertions. | Requires prepared return values (or sequences) and records `now()` / `today()` calls. |
 | `MockMonotonicClock` | The test needs deterministic elapsed time. | Advances only when the test tells it to. |
 | `MockDeadline` | The unit depends directly on a deadline. | Advances explicitly and records expiry checks. |
+| `MockStopwatch` | The unit depends directly on a stopwatch. | Advances explicitly and records `start()` / `end()` calls. |
 | `MockSleeper` / `MockSleeperAsync` | The test needs sleep assertions without real waiting. | Records sleep calls and advances a mock monotonic clock. |
 
 ## FixedClock

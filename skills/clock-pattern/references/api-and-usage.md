@@ -25,6 +25,7 @@ from clock_pattern import (
     SystemRetrierAsync,
     SystemSleeper,
     SystemSleeperAsync,
+    SystemStopwatch,
     TimeoutExpiredError,
     UtcClock,
 )
@@ -103,7 +104,7 @@ Use `MonotonicClock.current_seconds() -> float` and `SystemMonotonicClock()` for
 
 ## Stopwatch
 
-`Stopwatch(monotonic_clock=...)` measures elapsed seconds.
+Use `Stopwatch` as the injectable contract. `SystemStopwatch(monotonic_clock=...)` measures elapsed seconds in production.
 
 - `.start()` starts the stopwatch and returns itself.
 - `.end()` stops the stopwatch and returns elapsed seconds.
@@ -112,9 +113,9 @@ Use `MonotonicClock.current_seconds() -> float` and `SystemMonotonicClock()` for
 - It can be used as a context manager.
 
 ```python
-from clock_pattern import Stopwatch, SystemMonotonicClock
+from clock_pattern import SystemMonotonicClock, SystemStopwatch
 
-with Stopwatch(monotonic_clock=SystemMonotonicClock()) as stopwatch:
+with SystemStopwatch(monotonic_clock=SystemMonotonicClock()) as stopwatch:
     pass
 
 print(stopwatch.elapsed_seconds)

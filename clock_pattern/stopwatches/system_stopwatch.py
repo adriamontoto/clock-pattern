@@ -1,5 +1,5 @@
 """
-Elapsed-time stopwatch helper.
+System-backed elapsed-time stopwatch.
 """
 
 from sys import version_info
@@ -9,23 +9,21 @@ if version_info >= (3, 12):
 else:
     from typing_extensions import Self, override  # pragma: no cover
 
-from contextlib import AbstractContextManager
-from types import TracebackType
-
 from clock_pattern.monotonic_clocks.models import MonotonicClock
+from clock_pattern.stopwatches.models import Stopwatch
 
 
-class Stopwatch(AbstractContextManager['Stopwatch']):
+class SystemStopwatch(Stopwatch):
     """
     Measure elapsed seconds with an injectable monotonic clock.
 
     Example:
     ```python
-    from clock_pattern import Stopwatch
+    from clock_pattern import SystemStopwatch
     from clock_pattern.monotonic_clocks.testing import MockMonotonicClock
 
     monotonic_clock = MockMonotonicClock()
-    stopwatch = Stopwatch(monotonic_clock=monotonic_clock)
+    stopwatch = SystemStopwatch(monotonic_clock=monotonic_clock)
 
     with stopwatch:
         monotonic_clock.advance(seconds=1)
@@ -41,17 +39,17 @@ class Stopwatch(AbstractContextManager['Stopwatch']):
 
     def __init__(self, *, monotonic_clock: MonotonicClock) -> None:
         """
-        Create a stopwatch.
+        Create a system stopwatch.
 
         Args:
             monotonic_clock (MonotonicClock): Monotonic clock used to measure elapsed seconds.
 
         Example:
         ```python
-        from clock_pattern import Stopwatch
+        from clock_pattern import SystemStopwatch
         from clock_pattern.monotonic_clocks.testing import MockMonotonicClock
 
-        stopwatch = Stopwatch(monotonic_clock=MockMonotonicClock())
+        stopwatch = SystemStopwatch(monotonic_clock=MockMonotonicClock())
         print(stopwatch.elapsed_seconds)
         # >>> 0.0
         ```
@@ -60,6 +58,7 @@ class Stopwatch(AbstractContextManager['Stopwatch']):
         self._started_at = None
         self._ended_at = None
 
+    @override
     def start(self) -> Self:
         """
         Start the stopwatch.
@@ -72,10 +71,10 @@ class Stopwatch(AbstractContextManager['Stopwatch']):
 
         Example:
         ```python
-        from clock_pattern import Stopwatch
+        from clock_pattern import SystemStopwatch
         from clock_pattern.monotonic_clocks.testing import MockMonotonicClock
 
-        stopwatch = Stopwatch(monotonic_clock=MockMonotonicClock())
+        stopwatch = SystemStopwatch(monotonic_clock=MockMonotonicClock())
         stopwatch.start()
         print(stopwatch.is_running)
         # >>> True
@@ -89,6 +88,7 @@ class Stopwatch(AbstractContextManager['Stopwatch']):
 
         return self
 
+    @override
     def end(self) -> float:
         """
         Stop the stopwatch and return elapsed seconds.
@@ -101,11 +101,11 @@ class Stopwatch(AbstractContextManager['Stopwatch']):
 
         Example:
         ```python
-        from clock_pattern import Stopwatch
+        from clock_pattern import SystemStopwatch
         from clock_pattern.monotonic_clocks.testing import MockMonotonicClock
 
         monotonic_clock = MockMonotonicClock()
-        stopwatch = Stopwatch(monotonic_clock=monotonic_clock).start()
+        stopwatch = SystemStopwatch(monotonic_clock=monotonic_clock).start()
         monotonic_clock.advance(seconds=1)
         print(stopwatch.end())
         # >>> 1.0
@@ -122,6 +122,7 @@ class Stopwatch(AbstractContextManager['Stopwatch']):
         return self.elapsed_seconds
 
     @property
+    @override
     def elapsed_seconds(self) -> float:
         """
         Retrieve elapsed seconds.
@@ -131,11 +132,11 @@ class Stopwatch(AbstractContextManager['Stopwatch']):
 
         Example:
         ```python
-        from clock_pattern import Stopwatch
+        from clock_pattern import SystemStopwatch
         from clock_pattern.monotonic_clocks.testing import MockMonotonicClock
 
         monotonic_clock = MockMonotonicClock()
-        stopwatch = Stopwatch(monotonic_clock=monotonic_clock).start()
+        stopwatch = SystemStopwatch(monotonic_clock=monotonic_clock).start()
         monotonic_clock.advance(seconds=0.5)
         print(stopwatch.elapsed_seconds)
         # >>> 0.5
@@ -149,6 +150,7 @@ class Stopwatch(AbstractContextManager['Stopwatch']):
         return current_seconds - self._started_at
 
     @property
+    @override
     def is_running(self) -> bool:
         """
         Check whether the stopwatch has started and not ended.
@@ -158,68 +160,12 @@ class Stopwatch(AbstractContextManager['Stopwatch']):
 
         Example:
         ```python
-        from clock_pattern import Stopwatch
+        from clock_pattern import SystemStopwatch
         from clock_pattern.monotonic_clocks.testing import MockMonotonicClock
 
-        stopwatch = Stopwatch(monotonic_clock=MockMonotonicClock()).start()
+        stopwatch = SystemStopwatch(monotonic_clock=MockMonotonicClock()).start()
         print(stopwatch.is_running)
         # >>> True
         ```
         """
         return self._started_at is not None and self._ended_at is None
-
-    @override
-    def __enter__(self) -> Self:
-        """
-        Start the stopwatch when entering a context manager.
-
-        Returns:
-            Self: This stopwatch instance after `start()`.
-
-        Example:
-        ```python
-        from clock_pattern import Stopwatch
-        from clock_pattern.monotonic_clocks.testing import MockMonotonicClock
-
-        with Stopwatch(monotonic_clock=MockMonotonicClock()) as stopwatch:
-            print(stopwatch.is_running)
-        # >>> True
-        ```
-        """
-        return self.start()
-
-    @override
-    def __exit__(
-        self,
-        exc_type: type[BaseException] | None,
-        exc_value: BaseException | None,
-        traceback: TracebackType | None,
-    ) -> bool | None:
-        """
-        End the stopwatch when leaving a context manager.
-
-        Args:
-            exc_type: Exception type raised by the managed block, if any.
-            exc_value: Exception raised by the managed block, if any.
-            traceback: Traceback raised by the managed block, if any.
-
-        Returns:
-            bool | None: `None`, so exceptions from the managed block are not suppressed.
-
-        Example:
-        ```python
-        from clock_pattern import Stopwatch
-        from clock_pattern.monotonic_clocks.testing import MockMonotonicClock
-
-        monotonic_clock = MockMonotonicClock()
-        with Stopwatch(monotonic_clock=monotonic_clock) as stopwatch:
-            monotonic_clock.advance(seconds=1)
-
-        print(stopwatch.elapsed_seconds)
-        # >>> 1.0
-        ```
-        """
-        if self.is_running:
-            self.end()
-
-        return None

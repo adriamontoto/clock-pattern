@@ -121,14 +121,14 @@ Its `minimum_duration()` context pads successful work and ordinary errors, but p
 
 ## Measure Elapsed Time And Deadlines
 
-Use `Stopwatch` for elapsed-time measurement, `Deadline` as the injectable timeout contract, and `SystemDeadline` for a production monotonic deadline.
+Use `Stopwatch` as the injectable elapsed-time contract and `SystemStopwatch` in production. Use `Deadline` as the injectable timeout contract, and `SystemDeadline` for a production monotonic deadline.
 
 ```python
-from clock_pattern import Stopwatch, SystemMonotonicClock
+from clock_pattern import SystemMonotonicClock, SystemStopwatch
 
 monotonic_clock = SystemMonotonicClock()
 
-with Stopwatch(monotonic_clock=monotonic_clock) as stopwatch:
+with SystemStopwatch(monotonic_clock=monotonic_clock) as stopwatch:
     pass
 
 print(stopwatch.elapsed_seconds)

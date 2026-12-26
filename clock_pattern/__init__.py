@@ -6,7 +6,7 @@ from .monotonic_clocks import MonotonicClock, SystemMonotonicClock
 from .pollers import Poller, PollerAsync, SystemPoller, SystemPollerAsync
 from .retriers import Retrier, RetrierAsync, SystemRetrier, SystemRetrierAsync
 from .sleepers import Sleeper, SleeperAsync, SystemSleeper, SystemSleeperAsync
-from .stopwatches import Stopwatch
+from .stopwatches import Stopwatch, SystemStopwatch
 
 __all__ = (
     'Clock',
@@ -28,6 +28,7 @@ __all__ = (
     'SystemRetrierAsync',
     'SystemSleeper',
     'SystemSleeperAsync',
+    'SystemStopwatch',
     'TimeoutExpiredError',
     'UtcClock',
 )

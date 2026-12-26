@@ -65,12 +65,12 @@ clock = SystemClock(timezone='Europe/Madrid')
 Use monotonic-time helpers for elapsed duration behavior:
 
 ```python
-from clock_pattern import Stopwatch, SystemMonotonicClock, SystemSleeper
+from clock_pattern import SystemMonotonicClock, SystemSleeper, SystemStopwatch
 
 monotonic_clock = SystemMonotonicClock()
 sleeper = SystemSleeper(monotonic_clock=monotonic_clock)
 
-with Stopwatch(monotonic_clock=monotonic_clock) as stopwatch:
+with SystemStopwatch(monotonic_clock=monotonic_clock) as stopwatch:
     pass
 ```
 

@@ -172,7 +172,8 @@ Use the top-level package for contracts and production helpers, and each feature
 | `SystemMonotonicClock` | `from clock_pattern import SystemMonotonicClock` | Production monotonic clock for elapsed-time measurement. |
 | `Sleeper` / `SleeperAsync` | `from clock_pattern import Sleeper, SleeperAsync` | Abstract contracts for injectable sync and async sleeping. |
 | `SystemSleeper` / `SystemSleeperAsync` | `from clock_pattern import SystemSleeper, SystemSleeperAsync` | Injectable sync and async sleeping. |
-| `Stopwatch` | `from clock_pattern import Stopwatch` | Measure elapsed seconds with `.start()`, `.end()`, or a context manager. |
+| `Stopwatch` | `from clock_pattern import Stopwatch` | Abstract contract for elapsed-time measurement. |
+| `SystemStopwatch` | `from clock_pattern import SystemStopwatch` | Measure elapsed seconds with `.start()`, `.end()`, or a context manager. |
 | `Deadline` | `from clock_pattern import Deadline` | Abstract contract for injectable deadline state. |
 | `SystemDeadline` | `from clock_pattern import SystemDeadline` | Monotonic deadline with an interrupting Unix main-thread context. |
 | `TimeoutExpiredError` | `from clock_pattern import TimeoutExpiredError` | Error raised when a deadline or poll timeout expires. |
@@ -189,17 +190,18 @@ Use the top-level package for contracts and production helpers, and each feature
 | [`MockClock`](https://github.com/adriamontoto/clock-pattern/blob/master/clock_pattern/clocks/testing/mock_clock.py) | `from clock_pattern.clocks.testing import MockClock` | Test clock with prepared return values or sequences, an optional strict mode, and call assertions. |
 | `MockMonotonicClock` | `from clock_pattern.monotonic_clocks.testing import MockMonotonicClock` | Controllable elapsed-time source with call assertions. |
 | `MockDeadline` | `from clock_pattern.deadlines.testing import MockDeadline` | Controllable deadline with expiry call assertions. |
+| `MockStopwatch` | `from clock_pattern.stopwatches.testing import MockStopwatch` | Controllable stopwatch with start and end call assertions. |
 | `MockSleeper` / `MockSleeperAsync` | `from clock_pattern.sleepers.testing import MockSleeper, MockSleeperAsync` | Sleeping test doubles that advance a mock monotonic clock. |
 | `MockPoller` / `MockPollerAsync` | `from clock_pattern.pollers.testing import MockPoller, MockPollerAsync` | Polling test doubles with call assertions. |
 | `MockRetrier` / `MockRetrierAsync` | `from clock_pattern.retriers.testing import MockRetrier, MockRetrierAsync` | Retry test doubles with prepared results. |
 
 ```python
-from clock_pattern import Stopwatch, SystemMonotonicClock, SystemSleeper
+from clock_pattern import SystemMonotonicClock, SystemSleeper, SystemStopwatch
 
 monotonic_clock = SystemMonotonicClock()
 sleeper = SystemSleeper(monotonic_clock=monotonic_clock)
 
-with Stopwatch(monotonic_clock=monotonic_clock) as stopwatch:
+with SystemStopwatch(monotonic_clock=monotonic_clock) as stopwatch:
     pass
 
 with sleeper.minimum_duration(seconds=0.001):

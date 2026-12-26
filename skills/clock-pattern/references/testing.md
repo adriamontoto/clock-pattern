@@ -11,6 +11,7 @@ from clock_pattern.monotonic_clocks.testing import MockMonotonicClock
 from clock_pattern.pollers.testing import MockPoller, MockPollerAsync
 from clock_pattern.retriers.testing import MockRetrier, MockRetrierAsync
 from clock_pattern.sleepers.testing import MockSleeper, MockSleeperAsync
+from clock_pattern.stopwatches.testing import MockStopwatch
 ```
 
 ## Choose The Right Test Double
@@ -21,6 +22,7 @@ from clock_pattern.sleepers.testing import MockSleeper, MockSleeperAsync
 | `MockClock` | The test needs prepared return values (or per-call sequences) and call assertions. Use `strict=True` to reject naive datetimes. |
 | `MockMonotonicClock` | The test needs deterministic elapsed time. |
 | `MockDeadline` | A unit accepts an injected deadline. |
+| `MockStopwatch` | A unit accepts an injected stopwatch. |
 | `MockSleeper` / `MockSleeperAsync` | The test needs sleep assertions without real waiting. |
 | `MockPoller` / `MockPollerAsync` | A service depends on polling but the unit test should not poll. |
 | `MockRetrier` / `MockRetrierAsync` | A service depends on retrying but the unit test should not retry. |
