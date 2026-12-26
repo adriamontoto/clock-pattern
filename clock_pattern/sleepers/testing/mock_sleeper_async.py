@@ -10,7 +10,7 @@ else:
     from typing_extensions import override  # pragma: no cover
 
 from asyncio import CancelledError
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock
 
@@ -135,7 +135,7 @@ class MockSleeperAsync(SleeperAsync):
 
     @override
     @asynccontextmanager
-    async def minimum_duration(self, *, seconds: float) -> AsyncIterator[None]:
+    async def minimum_duration(self, *, seconds: float) -> AsyncGenerator[None, None]:
         """
         Create an async context manager that ensures the enclosed work takes at least `seconds`.
 

@@ -40,7 +40,7 @@ keywords = [
 ]
 requires-python = '>=3.11'
 dependencies = [
-    'value-object-pattern>=1.41.0',
+    'value-object-pattern>=1.42.0',
     'typing-extensions>=4.4.0; python_version < "3.12"',
 ]
 dynamic = ['version']
@@ -55,7 +55,7 @@ Issues = 'https://github.com/adriamontoto/clock-pattern/issues'
 coverage = ['coverage[toml]>=7.0.0', 'smokeshow>=0.5.0']
 develop = ['pre-commit>=3.0.0']
 format = ['ruff>=0.11.10']
-lint = ['ruff>=0.11.10', 'ty>=0.0.77', { include-group = 'test' }]
+lint = ['ruff>=0.11.10', 'ty>=0.0.115', { include-group = 'test' }]
 # TODO: Remove the pin when python-semantic-release supports click>=8.3.3 (PYSEC-2026-2132).
 release = ['build>=1.2.2', 'python-semantic-release==10.7.0']
 test = [
@@ -63,7 +63,7 @@ test = [
     'pytest-asyncio>=1.3.0',
     'pytest-randomly>=3.0.0',
     'sybil[pytest]>=10.1.0',
-    'object-mother-pattern>=2.1.0',
+    'object-mother-pattern>=3.17.0',
     { include-group = 'coverage' },
 ]
 all = [
@@ -78,13 +78,12 @@ all = [
 
 [tool.uv]
 exclude-newer = '7 days'
-# TODO: Remove this cutoff and constraint once virtualenv 21.14.13 is older than the cooldown.
-exclude-newer-package = { virtualenv = '2026-10-23T00:00:00Z', value-object-pattern = false, object-mother-pattern = false }
-constraint-dependencies = ['virtualenv==21.14.13']
+exclude-newer-package = { value-object-pattern = false, object-mother-pattern = false }
 index-strategy = 'first-index'
 prerelease = 'if-necessary'
 preview = false
 upgrade = false
+upgrade-package = ['object-mother-pattern', 'value-object-pattern']
 resolution = 'highest'
 no-build = true
 no-build-isolation = false
@@ -92,21 +91,6 @@ link-mode = 'clone'
 python-downloads = 'never'
 python-preference = 'system'
 no-binary-package = ['clock-pattern', 'pyyaml']
-
-[tool.uv.pip]
-exclude-newer = '7 days'
-exclude-newer-package = { value-object-pattern = false, object-mother-pattern = false }
-generate-hashes = true
-verify-hashes = true
-require-hashes = true
-strict = true
-index-strategy = 'first-index'
-prerelease = 'if-necessary'
-resolution = 'highest'
-no-build = true
-no-binary = ['pyyaml']
-no-build-isolation = false
-link-mode = 'clone'
 
 
 [tool.pytest.ini_options]
@@ -224,7 +208,7 @@ combine-as-imports = true
 missing-override-decorator = 'error'
 missing-type-argument = 'error'
 possibly-unresolved-reference = 'warn'
-unsound-return-statement = 'error'
+unsound-return = 'error'
 
 
 [tool.semantic_release]

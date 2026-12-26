@@ -9,7 +9,7 @@ if version_info >= (3, 12):
 else:
     from typing_extensions import override  # pragma: no cover
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from unittest.mock import Mock
 
@@ -134,7 +134,7 @@ class MockSleeper(Sleeper):
 
     @override
     @contextmanager
-    def minimum_duration(self, *, seconds: float) -> Iterator[None]:
+    def minimum_duration(self, *, seconds: float) -> Generator[None, None, None]:
         """
         Create a context manager that ensures the enclosed work takes at least `seconds`.
 

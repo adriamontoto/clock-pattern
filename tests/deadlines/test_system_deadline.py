@@ -1,5 +1,5 @@
 import signal as signal_module
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from threading import Thread
 from time import monotonic, sleep
@@ -16,7 +16,7 @@ _SIGNAL_TIMEOUT_SUPPORTED = all(hasattr(signal_module, name) for name in ('SIGAL
 
 
 @contextmanager
-def _mock_signal_timeout() -> Iterator[tuple[Mock, Mock, Mock, Mock]]:
+def _mock_signal_timeout() -> Generator[tuple[Mock, Mock, Mock, Mock], None, None]:
     with (
         patch('clock_pattern.deadlines.system_deadline._SIGNAL_TIMEOUT_SUPPORTED', True),
         patch.object(signal_module, 'SIGALRM', 14, create=True),
