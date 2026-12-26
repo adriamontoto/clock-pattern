@@ -4,7 +4,8 @@ from re import escape
 from object_mother_pattern import BooleanMother, FloatMother, IntegerMother
 from pytest import mark, raises as assert_raises
 
-from clock_pattern.retriers import RetrierAsync
+from clock_pattern.deadlines.testing import MockDeadlineAsync
+from clock_pattern.retriers import RetrierAsync, RetryAttempt
 from clock_pattern.retriers.testing import MockRetrierAsync
 
 
@@ -440,7 +441,7 @@ async def test_mock_retrier_async_records_delay_cap() -> None:
     retrier.assert_retry_method_was_called_once_with(operation=operation, attempts=3, max_delay_seconds=2)
     with assert_raises(
         expected_exception=AssertionError,
-        match=escape(f"expected await not found.\nExpected: mock(operation={operation!r}, attempts=3, delay_seconds=0.0, max_delay_seconds=1, backoff=1.0, jitter=False, retry_on=<class 'Exception'>)\n  Actual: mock(operation={operation!r}, attempts=3, delay_seconds=0.0, max_delay_seconds=2, backoff=1.0, jitter=False, retry_on=<class 'Exception'>)"),  # noqa: E501
+        match=escape(f"expected await not found.\nExpected: mock(operation={operation!r}, attempts=3, delay_seconds=0.0, max_delay_seconds=1, backoff=1.0, jitter=False, retry_on=<class 'Exception'>, on_retry=None, deadline=None)\n  Actual: mock(operation={operation!r}, attempts=3, delay_seconds=0.0, max_delay_seconds=2, backoff=1.0, jitter=False, retry_on=<class 'Exception'>, on_retry=None, deadline=None)"),  # noqa: E501
     ):  # fmt: skip
         retrier.assert_retry_method_was_called_once_with(operation=operation, attempts=3, max_delay_seconds=1)
 
@@ -485,3 +486,40 @@ async def test_mock_retrier_async_assert_retry_method_max_delay_seconds_negative
         )
 
     retrier.assert_retry_method_was_not_called()
+
+
+@mark.unit_testing
+@mark.asyncio
+async def test_mock_retrier_async_records_on_retry_and_deadline() -> None:
+    hook_calls: list[RetryAttempt] = []
+    deadline = MockDeadlineAsync(seconds=1, elapsed_seconds=1)
+
+    async def operation() -> str:
+        return 'ignored'
+
+    retrier = MockRetrierAsync()
+    retrier.prepare_retry_method_return_value(value='done')
+
+    result = await retrier.retry(operation=operation, attempts=3, on_retry=hook_calls.append, deadline=deadline)
+
+    assert result == 'done'
+    retrier.assert_retry_method_was_called_once_with(
+        operation=operation,
+        attempts=3,
+        on_retry=hook_calls.append,
+        deadline=deadline,
+    )
+    assert hook_calls == []
+
+
+@mark.unit_testing
+@mark.asyncio
+async def test_mock_retrier_async_retry_method_rejects_invalid_deadline() -> None:
+    async def operation() -> None:
+        return None
+
+    with assert_raises(
+        expected_exception=TypeError,
+        match=r'MockRetrierAsync deadline <<<1>>> must be a Deadline, a DeadlineAsync or None. Got <<<int>>> type.',
+    ):
+        await MockRetrierAsync().retry(operation=operation, attempts=1, deadline=1)  # type: ignore[ty:invalid-argument-type]

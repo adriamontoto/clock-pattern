@@ -13,14 +13,9 @@ from collections.abc import Awaitable, Callable
 from typing import Any, TypeVar, cast
 from unittest.mock import AsyncMock
 
-from value_object_pattern.usables import (
-    BooleanValueObject,
-    PositiveIntegerValueObject,
-    PositiveNumberValueObject,
-    PositiveOrZeroNumberValueObject,
-)
-
-from clock_pattern.retriers.models import RetrierAsync
+from clock_pattern.deadlines.models import Deadline, DeadlineAsync
+from clock_pattern.retriers.models import RetrierAsync, RetryAttempt
+from clock_pattern.retriers.retry_policy import RetryPolicy
 
 T = TypeVar('T')
 
@@ -80,6 +75,8 @@ class MockRetrierAsync(RetrierAsync):
         backoff: float = 1.0,
         jitter: bool = False,
         retry_on: type[Exception] | tuple[type[Exception], ...] = Exception,
+        on_retry: Callable[[RetryAttempt], Awaitable[None] | None] | None = None,
+        deadline: Deadline | DeadlineAsync | None = None,
     ) -> T:
         """
         Record an async retry call and return or raise the prepared result.
@@ -96,6 +93,10 @@ class MockRetrierAsync(RetrierAsync):
             jitter (bool, optional): Whether jitter was requested. Defaults to False.
             retry_on (type[Exception] | tuple[type[Exception], ...], optional): Exception types requested for retry.
             Defaults to `Exception` (retry on any exception).
+            on_retry (Callable[[RetryAttempt], Awaitable[None] | None] | None, optional): Retry hook requested by the
+            caller. Recorded, never called. Defaults to `None`.
+            deadline (Deadline | DeadlineAsync | None, optional): Deadline requested by the caller. Recorded, never
+            enforced. Defaults to `None`.
 
         Raises:
             TypeError: If the `attempts` is not an integer.
@@ -107,6 +108,9 @@ class MockRetrierAsync(RetrierAsync):
             TypeError: If the `backoff` is not an integer or float.
             ValueError: If the `backoff` is not positive.
             TypeError: If the `jitter` is not a boolean.
+            TypeError: If `retry_on` is not an exception type or a tuple of exception types.
+            TypeError: If `on_retry` is neither callable nor `None`.
+            TypeError: If `deadline` is not a `Deadline`, a `DeadlineAsync` or `None`.
 
         Returns:
             T: Prepared return value.
@@ -129,13 +133,17 @@ class MockRetrierAsync(RetrierAsync):
         retrier.assert_retry_method_was_called_once_with(operation=operation, attempts=3)
         ```
         """
-        PositiveIntegerValueObject(value=attempts, title='MockRetrierAsync', parameter='attempts')
-        PositiveOrZeroNumberValueObject(value=delay_seconds, title='MockRetrierAsync', parameter='delay_seconds')
-        if max_delay_seconds is not None:
-            PositiveOrZeroNumberValueObject(value=max_delay_seconds, title='MockRetrierAsync', parameter='max_delay_seconds')  # noqa: E501  # fmt: skip
-
-        PositiveNumberValueObject(value=backoff, title='MockRetrierAsync', parameter='backoff')
-        BooleanValueObject(value=jitter, title='MockRetrierAsync', parameter='jitter')
+        RetryPolicy(
+            title='MockRetrierAsync',
+            attempts=attempts,
+            delay_seconds=delay_seconds,
+            max_delay_seconds=max_delay_seconds,
+            backoff=backoff,
+            jitter=jitter,
+            retry_on=retry_on,
+            on_retry=on_retry,
+            deadline=deadline,
+        )
 
         await self._retry_mock(
             operation=operation,
@@ -145,6 +153,8 @@ class MockRetrierAsync(RetrierAsync):
             backoff=backoff,
             jitter=jitter,
             retry_on=retry_on,
+            on_retry=on_retry,
+            deadline=deadline,
         )
 
         if self._exception is not None:
@@ -217,6 +227,8 @@ class MockRetrierAsync(RetrierAsync):
         backoff: float = 1.0,
         jitter: bool = False,
         retry_on: type[Exception] | tuple[type[Exception], ...] = Exception,
+        on_retry: Callable[[RetryAttempt], Awaitable[None] | None] | None = None,
+        deadline: Deadline | DeadlineAsync | None = None,
     ) -> None:
         """
         Assert that `retry()` was awaited exactly once with the provided arguments.
@@ -231,6 +243,9 @@ class MockRetrierAsync(RetrierAsync):
             jitter (bool, optional): Expected jitter flag. Defaults to False.
             retry_on (type[Exception] | tuple[type[Exception], ...], optional): Expected retryable exception types.
             Defaults to `Exception` (retry on any exception).
+            on_retry (Callable[[RetryAttempt], Awaitable[None] | None] | None, optional): Expected retry hook. Defaults
+            to `None`.
+            deadline (Deadline | DeadlineAsync | None, optional): Expected deadline. Defaults to `None`.
 
         Raises:
             TypeError: If the `attempts` is not an integer.
@@ -242,6 +257,9 @@ class MockRetrierAsync(RetrierAsync):
             TypeError: If the `backoff` is not an integer or float.
             ValueError: If the `backoff` is not positive.
             TypeError: If the `jitter` is not a boolean.
+            TypeError: If `retry_on` is not an exception type or a tuple of exception types.
+            TypeError: If `on_retry` is neither callable nor `None`.
+            TypeError: If `deadline` is not a `Deadline`, a `DeadlineAsync` or `None`.
 
         Example:
         ```python
@@ -258,13 +276,17 @@ class MockRetrierAsync(RetrierAsync):
         retrier.assert_retry_method_was_called_once_with(operation=operation, attempts=3)
         ```
         """
-        PositiveIntegerValueObject(value=attempts, title='MockRetrierAsync', parameter='attempts')
-        PositiveOrZeroNumberValueObject(value=delay_seconds, title='MockRetrierAsync', parameter='delay_seconds')
-        if max_delay_seconds is not None:
-            PositiveOrZeroNumberValueObject(value=max_delay_seconds, title='MockRetrierAsync', parameter='max_delay_seconds')  # noqa: E501  # fmt: skip
-
-        PositiveNumberValueObject(value=backoff, title='MockRetrierAsync', parameter='backoff')
-        BooleanValueObject(value=jitter, title='MockRetrierAsync', parameter='jitter')
+        RetryPolicy(
+            title='MockRetrierAsync',
+            attempts=attempts,
+            delay_seconds=delay_seconds,
+            max_delay_seconds=max_delay_seconds,
+            backoff=backoff,
+            jitter=jitter,
+            retry_on=retry_on,
+            on_retry=on_retry,
+            deadline=deadline,
+        )
 
         self._retry_mock.assert_awaited_once_with(
             operation=operation,
@@ -274,6 +296,8 @@ class MockRetrierAsync(RetrierAsync):
             backoff=backoff,
             jitter=jitter,
             retry_on=retry_on,
+            on_retry=on_retry,
+            deadline=deadline,
         )
 
     def assert_retry_method_was_not_called(self) -> None:

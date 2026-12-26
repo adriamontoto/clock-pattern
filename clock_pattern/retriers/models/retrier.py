@@ -6,6 +6,9 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from typing import TypeVar
 
+from clock_pattern.deadlines.models import Deadline, DeadlineAsync
+from clock_pattern.retriers.models.retry_attempt import RetryAttempt
+
 T = TypeVar('T')
 
 
@@ -46,6 +49,8 @@ class Retrier(ABC):
         backoff: float = 1.0,
         jitter: bool = False,
         retry_on: type[Exception] | tuple[type[Exception], ...] = Exception,
+        on_retry: Callable[[RetryAttempt], None] | None = None,
+        deadline: Deadline | DeadlineAsync | None = None,
     ) -> T:
         """
         Retry an operation until it succeeds or attempts are exhausted.
@@ -59,9 +64,14 @@ class Retrier(ABC):
             to `None` (uncapped). Zero disables sleeping. Backoff grows from the capped delay.
             backoff (float, optional): Finite, positive multiplier applied to the delay after each failed attempt.
             Defaults to 1.0 (no backoff).
-            jitter (bool, optional): Whether to randomize each delay. Defaults to `False`.
+            jitter (bool, optional): Whether to randomize each delay with full jitter, drawing each sleep uniformly
+            from `[0, delay]`. Defaults to `False`.
             retry_on (type[Exception] | tuple[type[Exception], ...], optional): Exception types that should be retried.
             Defaults to `Exception` (retry on any exception).
+            on_retry (Callable[[RetryAttempt], None] | None, optional): Hook called with a `RetryAttempt` after each
+            retryable failure and before sleeping, for example to log or count retries. Defaults to `None`.
+            deadline (Deadline | DeadlineAsync | None, optional): Deadline bounding the total retry time. Sleeps are
+            capped to its remaining seconds and the last error is re-raised once it expired. Defaults to `None`.
 
         Returns:
             T: Return value from the operation.

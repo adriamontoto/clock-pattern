@@ -4,7 +4,8 @@ from re import escape
 from object_mother_pattern import BooleanMother, FloatMother, IntegerMother
 from pytest import mark, raises as assert_raises
 
-from clock_pattern.retriers import Retrier
+from clock_pattern.deadlines.testing import MockDeadline
+from clock_pattern.retriers import Retrier, RetryAttempt
 from clock_pattern.retriers.testing import MockRetrier
 
 
@@ -351,7 +352,7 @@ def test_mock_retrier_records_delay_cap() -> None:
 
     with assert_raises(
         expected_exception=AssertionError,
-        match=escape(f"expected call not found.\nExpected: mock(operation={operation!r}, attempts=3, delay_seconds=0.0, max_delay_seconds=1, backoff=1.0, jitter=False, retry_on=<class 'Exception'>)\n  Actual: mock(operation={operation!r}, attempts=3, delay_seconds=0.0, max_delay_seconds=2, backoff=1.0, jitter=False, retry_on=<class 'Exception'>)"),  # noqa: E501
+        match=escape(f"expected call not found.\nExpected: mock(operation={operation!r}, attempts=3, delay_seconds=0.0, max_delay_seconds=1, backoff=1.0, jitter=False, retry_on=<class 'Exception'>, on_retry=None, deadline=None)\n  Actual: mock(operation={operation!r}, attempts=3, delay_seconds=0.0, max_delay_seconds=2, backoff=1.0, jitter=False, retry_on=<class 'Exception'>, on_retry=None, deadline=None)"),  # noqa: E501
     ):  # fmt: skip
         retrier.assert_retry_method_was_called_once_with(operation=operation, attempts=3, max_delay_seconds=1)
 
@@ -394,3 +395,33 @@ def test_mock_retrier_assert_retry_method_max_delay_seconds_negative_random_valu
         )
 
     retrier.assert_retry_method_was_not_called()
+
+
+@mark.unit_testing
+def test_mock_retrier_records_on_retry_and_deadline() -> None:
+    hook_calls: list[RetryAttempt] = []
+    deadline = MockDeadline(seconds=1, elapsed_seconds=1)
+
+    def operation() -> str:
+        return 'ignored'
+
+    retrier = MockRetrier()
+    retrier.prepare_retry_method_return_value(value='done')
+
+    assert retrier.retry(operation=operation, attempts=3, on_retry=hook_calls.append, deadline=deadline) == 'done'
+    retrier.assert_retry_method_was_called_once_with(
+        operation=operation,
+        attempts=3,
+        on_retry=hook_calls.append,
+        deadline=deadline,
+    )
+    assert hook_calls == []
+
+
+@mark.unit_testing
+def test_mock_retrier_retry_method_rejects_invalid_retry_on() -> None:
+    with assert_raises(
+        expected_exception=TypeError,
+        match=r'MockRetrier retry_on <<<ValueError>>> must be an exception type or a tuple of exception types.',
+    ):
+        MockRetrier().retry(operation=lambda: None, attempts=1, retry_on='ValueError')  # type: ignore[ty:invalid-argument-type]

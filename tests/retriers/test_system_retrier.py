@@ -4,8 +4,10 @@ from re import escape
 from object_mother_pattern import BooleanMother, FloatMother, IntegerMother
 from pytest import mark, raises as assert_raises
 
+from clock_pattern.deadlines import SystemDeadline
+from clock_pattern.deadlines.testing import MockDeadline
 from clock_pattern.monotonic_clocks.testing import MockMonotonicClock
-from clock_pattern.retriers import Retrier, SystemRetrier
+from clock_pattern.retriers import Retrier, RetryAttempt, SystemRetrier
 from clock_pattern.sleepers.testing import MockSleeper
 
 
@@ -639,3 +641,197 @@ def test_system_retrier_max_delay_seconds_positive_random_value() -> None:
     retrier = SystemRetrier(sleeper=MockSleeper(monotonic_clock=MockMonotonicClock()))
 
     assert retrier.retry(operation=operation, attempts=1, max_delay_seconds=max_delay_seconds) == 'done'
+
+
+@mark.unit_testing
+def test_system_retrier_on_retry_hook_receives_each_retry_attempt() -> None:
+    errors = [ValueError('first failure'), ValueError('second failure')]
+    attempts_seen: list[RetryAttempt] = []
+
+    def operation() -> str:
+        if errors:
+            raise errors.pop(0)
+
+        return 'done'
+
+    sleeper = MockSleeper(monotonic_clock=MockMonotonicClock())
+    result = SystemRetrier(sleeper=sleeper).retry(
+        operation=operation,
+        attempts=3,
+        delay_seconds=1,
+        backoff=2,
+        on_retry=attempts_seen.append,
+    )
+
+    assert result == 'done'
+    assert [attempt.attempt_number for attempt in attempts_seen] == [1, 2]
+    assert [str(attempt.error) for attempt in attempts_seen] == ['first failure', 'second failure']
+    assert [attempt.sleep_seconds for attempt in attempts_seen] == [1, 2]
+    assert sleeper.sleep_calls == (1, 2)
+
+
+@mark.unit_testing
+def test_system_retrier_on_retry_hook_is_not_called_for_final_failure() -> None:
+    attempts_seen: list[RetryAttempt] = []
+
+    def operation() -> None:
+        raise ValueError('failure')
+
+    with assert_raises(expected_exception=ValueError, match=r'failure'):
+        SystemRetrier(sleeper=MockSleeper(monotonic_clock=MockMonotonicClock())).retry(
+            operation=operation,
+            attempts=2,
+            on_retry=attempts_seen.append,
+        )
+
+    assert len(attempts_seen) == 1
+
+
+@mark.unit_testing
+def test_system_retrier_stops_retrying_once_deadline_expired() -> None:
+    operation_calls = 0
+    sleeper = MockSleeper(monotonic_clock=MockMonotonicClock())
+
+    def operation() -> None:
+        nonlocal operation_calls
+        operation_calls += 1
+        raise ValueError('failure')
+
+    with assert_raises(expected_exception=ValueError, match=r'failure'):
+        SystemRetrier(sleeper=sleeper).retry(
+            operation=operation,
+            attempts=5,
+            delay_seconds=1,
+            deadline=MockDeadline(seconds=1, elapsed_seconds=1),
+        )
+
+    assert operation_calls == 1
+    sleeper.assert_sleep_method_was_not_called()
+
+
+@mark.unit_testing
+def test_system_retrier_caps_sleep_to_deadline_and_stops_after_it_expires() -> None:
+    operation_calls = 0
+    monotonic_clock = MockMonotonicClock()
+    sleeper = MockSleeper(monotonic_clock=monotonic_clock)
+    deadline = SystemDeadline(seconds=1.5, monotonic_clock=monotonic_clock)
+
+    def operation() -> None:
+        nonlocal operation_calls
+        operation_calls += 1
+        raise ValueError(f'failure {operation_calls}')
+
+    with assert_raises(expected_exception=ValueError, match=r'failure 1'):
+        SystemRetrier(sleeper=sleeper).retry(operation=operation, attempts=5, delay_seconds=5, deadline=deadline)
+
+    assert operation_calls == 1
+    assert sleeper.sleep_calls == (1.5,)
+
+
+@mark.unit_testing
+def test_system_retrier_retries_while_deadline_has_time_left() -> None:
+    operation_calls = 0
+    monotonic_clock = MockMonotonicClock()
+    sleeper = MockSleeper(monotonic_clock=monotonic_clock)
+
+    def operation() -> str:
+        nonlocal operation_calls
+        operation_calls += 1
+        if operation_calls < 3:
+            raise ValueError('failure')
+
+        return 'done'
+
+    result = SystemRetrier(sleeper=sleeper).retry(
+        operation=operation,
+        attempts=5,
+        delay_seconds=1,
+        deadline=SystemDeadline(seconds=10, monotonic_clock=monotonic_clock),
+    )
+
+    assert result == 'done'
+    assert sleeper.sleep_calls == (1, 1)
+
+
+@mark.unit_testing
+def test_system_retrier_empty_retry_on_tuple_does_not_retry() -> None:
+    operation_calls = 0
+
+    def operation() -> None:
+        nonlocal operation_calls
+        operation_calls += 1
+        raise ValueError('failure')
+
+    with assert_raises(expected_exception=ValueError, match=r'failure'):
+        SystemRetrier(sleeper=MockSleeper(monotonic_clock=MockMonotonicClock())).retry(
+            operation=operation,
+            attempts=3,
+            retry_on=(),
+        )
+
+    assert operation_calls == 1
+
+
+@mark.unit_testing
+def test_system_retrier_retry_on_invalid_type() -> None:
+    with assert_raises(
+        expected_exception=TypeError,
+        match=r'SystemRetrier retry_on <<<ValueError>>> must be an exception type or a tuple of exception types.',
+    ):
+        SystemRetrier(sleeper=MockSleeper(monotonic_clock=MockMonotonicClock())).retry(
+            operation=lambda: None,
+            attempts=1,
+            retry_on='ValueError',  # type: ignore[ty:invalid-argument-type]
+        )
+
+
+@mark.unit_testing
+def test_system_retrier_retry_on_tuple_with_non_exception_type() -> None:
+    with assert_raises(
+        expected_exception=TypeError,
+        match=escape("SystemRetrier retry_on <<<(<class 'ValueError'>, <class 'int'>)>>> must be an exception type or a tuple of exception types."),  # noqa: E501
+    ):  # fmt: skip
+        SystemRetrier(sleeper=MockSleeper(monotonic_clock=MockMonotonicClock())).retry(
+            operation=lambda: None,
+            attempts=1,
+            retry_on=(ValueError, int),  # type: ignore[ty:invalid-argument-type]
+        )
+
+
+@mark.unit_testing
+def test_system_retrier_retry_on_base_exception_subclass() -> None:
+    with assert_raises(
+        expected_exception=TypeError,
+        match=escape("SystemRetrier retry_on <<<<class 'KeyboardInterrupt'>>>> must be an exception type or a tuple of exception types."),  # noqa: E501
+    ):  # fmt: skip
+        SystemRetrier(sleeper=MockSleeper(monotonic_clock=MockMonotonicClock())).retry(
+            operation=lambda: None,
+            attempts=1,
+            retry_on=KeyboardInterrupt,  # type: ignore[ty:invalid-argument-type]
+        )
+
+
+@mark.unit_testing
+def test_system_retrier_on_retry_invalid_type() -> None:
+    with assert_raises(
+        expected_exception=TypeError,
+        match=r'SystemRetrier on_retry <<<1>>> must be callable or None. Got <<<int>>> type.',
+    ):
+        SystemRetrier(sleeper=MockSleeper(monotonic_clock=MockMonotonicClock())).retry(
+            operation=lambda: None,
+            attempts=1,
+            on_retry=1,  # type: ignore[ty:invalid-argument-type]
+        )
+
+
+@mark.unit_testing
+def test_system_retrier_deadline_invalid_type() -> None:
+    with assert_raises(
+        expected_exception=TypeError,
+        match=r'SystemRetrier deadline <<<1.5>>> must be a Deadline, a DeadlineAsync or None. Got <<<float>>> type.',
+    ):
+        SystemRetrier(sleeper=MockSleeper(monotonic_clock=MockMonotonicClock())).retry(
+            operation=lambda: None,
+            attempts=1,
+            deadline=1.5,  # type: ignore[ty:invalid-argument-type]
+        )

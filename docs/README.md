@@ -34,6 +34,7 @@ from clock_pattern import (
     PollerAsync,
     Retrier,
     RetrierAsync,
+    RetryAttempt,
     Sleeper,
     SleeperAsync,
     Stopwatch,
@@ -58,7 +59,7 @@ from clock_pattern.clocks.models import Clock
 from clock_pattern.deadlines.models import Deadline, DeadlineAsync
 from clock_pattern.monotonic_clocks.models import MonotonicClock
 from clock_pattern.pollers.models import Poller, PollerAsync
-from clock_pattern.retriers.models import Retrier, RetrierAsync
+from clock_pattern.retriers.models import Retrier, RetrierAsync, RetryAttempt
 from clock_pattern.sleepers.models import Sleeper, SleeperAsync
 from clock_pattern.stopwatches.models import Stopwatch
 ```

@@ -201,6 +201,37 @@ limits the initial delay and every subsequent backoff delay before full jitter i
 capped delay, not the jittered sample. Zero disables sleeping. This limits each sleep, not the total retry duration
 or the execution time of an operation.
 
+`jitter=True` applies *full jitter*: each sleep is drawn uniformly from `[0, delay]`, so an individual sleep can be
+much shorter than the configured delay.
+
+To observe retries, pass `on_retry`. It receives a `RetryAttempt` with the failed `attempt_number`, the `error`, and the
+`sleep_seconds` about to be slept. `SystemRetrierAsync` also awaits async hooks. To bound the total retry time, pass a
+`deadline`: each sleep is capped to its remaining seconds and the last error is re-raised once it expired. The deadline
+does not interrupt a running operation.
+
+```python
+from clock_pattern import RetryAttempt, SystemDeadline, SystemMonotonicClock, SystemRetrier, SystemSleeper
+
+monotonic_clock = SystemMonotonicClock()
+
+
+def log_retry(attempt: RetryAttempt) -> None:
+    print(f'attempt {attempt.attempt_number} failed: {attempt.error!r}, retrying in {attempt.sleep_seconds}s')
+
+
+result = SystemRetrier(sleeper=SystemSleeper(monotonic_clock=monotonic_clock)).retry(
+    operation=lambda: 'done',
+    attempts=5,
+    delay_seconds=0.2,
+    backoff=2,
+    on_retry=log_retry,
+    deadline=SystemDeadline(seconds=10, monotonic_clock=monotonic_clock),
+)
+```
+
+`retry_on` must be an `Exception` subclass or a tuple of them; other values raise `TypeError` before the operation
+runs.
+
 See [practical examples](../examples/README.md) for complete scenarios using real helpers with fake time.
 
 Async contracts are available as `PollerAsync` and `RetrierAsync`; their production implementations are

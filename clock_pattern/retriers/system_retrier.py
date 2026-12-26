@@ -13,14 +13,9 @@ from collections.abc import Callable
 from random import uniform
 from typing import TypeVar
 
-from value_object_pattern.usables import (
-    BooleanValueObject,
-    PositiveIntegerValueObject,
-    PositiveNumberValueObject,
-    PositiveOrZeroNumberValueObject,
-)
-
-from clock_pattern.retriers.models import Retrier
+from clock_pattern.deadlines.models import Deadline, DeadlineAsync
+from clock_pattern.retriers.models import Retrier, RetryAttempt
+from clock_pattern.retriers.retry_policy import RetryPolicy
 from clock_pattern.sleepers.models import Sleeper
 
 T = TypeVar('T')
@@ -77,6 +72,8 @@ class SystemRetrier(Retrier):
         backoff: float = 1.0,
         jitter: bool = False,
         retry_on: type[Exception] | tuple[type[Exception], ...] = Exception,
+        on_retry: Callable[[RetryAttempt], None] | None = None,
+        deadline: Deadline | DeadlineAsync | None = None,
     ) -> T:
         """
         Retry `operation` until it returns or attempts are exhausted.
@@ -90,9 +87,14 @@ class SystemRetrier(Retrier):
             to `None` (uncapped). Zero disables sleeping. Backoff grows from the capped delay.
             backoff (float, optional): Finite, positive multiplier applied to the delay after each failed attempt.
             Defaults to 1.0 (no backoff).
-            jitter (bool, optional): Whether to randomize each delay. Defaults to `False`.
+            jitter (bool, optional): Whether to randomize each delay with full jitter, drawing each sleep uniformly
+            from `[0, delay]`. Defaults to `False`.
             retry_on (type[Exception] | tuple[type[Exception], ...], optional): Exception types that should be retried.
             Defaults to `Exception` (retry on any exception).
+            on_retry (Callable[[RetryAttempt], None] | None, optional): Hook called with a `RetryAttempt` after each
+            retryable failure and before sleeping, for example to log or count retries. Defaults to `None`.
+            deadline (Deadline | DeadlineAsync | None, optional): Deadline bounding the total retry time. Sleeps are
+            capped to its remaining seconds and the last error is re-raised once it expired. Defaults to `None`.
 
         Raises:
             TypeError: If the `attempts` is not an integer.
@@ -104,6 +106,9 @@ class SystemRetrier(Retrier):
             TypeError: If the `backoff` is not an integer or float.
             ValueError: If the `backoff` is not positive.
             TypeError: If the `jitter` is not a boolean.
+            TypeError: If `retry_on` is not an exception type or a tuple of exception types.
+            TypeError: If `on_retry` is neither callable nor `None`.
+            TypeError: If `deadline` is not a `Deadline`, a `DeadlineAsync` or `None`.
 
         Returns:
             T: Return value from `operation`.
@@ -121,28 +126,35 @@ class SystemRetrier(Retrier):
         # >>> done
         ```
         """
-        PositiveIntegerValueObject(value=attempts, title='SystemRetrier', parameter='attempts')
-        PositiveOrZeroNumberValueObject(value=delay_seconds, title='SystemRetrier', parameter='delay_seconds')
-        if max_delay_seconds is not None:
-            PositiveOrZeroNumberValueObject(value=max_delay_seconds, title='SystemRetrier', parameter='max_delay_seconds')  # noqa: E501  # fmt: skip
+        policy = RetryPolicy(
+            title='SystemRetrier',
+            attempts=attempts,
+            delay_seconds=delay_seconds,
+            max_delay_seconds=max_delay_seconds,
+            backoff=backoff,
+            jitter=jitter,
+            retry_on=retry_on,
+            on_retry=on_retry,
+            deadline=deadline,
+            random_uniform=self._random_uniform,
+        )
 
-        PositiveNumberValueObject(value=backoff, title='SystemRetrier', parameter='backoff')
-        BooleanValueObject(value=jitter, title='SystemRetrier', parameter='jitter')
-
-        delay_cap = float('inf') if max_delay_seconds is None else max_delay_seconds
-        current_delay_seconds = min(delay_seconds, delay_cap)
-        for attempt_number in range(1, attempts + 1):
+        attempt_number = 0
+        while True:
+            attempt_number += 1
             try:
                 return operation()
 
-            except retry_on:
-                if attempt_number == attempts:
+            except policy.retry_on as error:
+                if not policy.should_retry(attempt_number=attempt_number):
                     raise
 
-                sleep_seconds = self._random_uniform(0.0, current_delay_seconds) if jitter else current_delay_seconds
+                sleep_seconds = policy.next_sleep_seconds()
+                if on_retry is not None:
+                    on_retry(RetryAttempt(attempt_number=attempt_number, error=error, sleep_seconds=sleep_seconds))
+
                 if sleep_seconds > 0:
                     self._sleeper.sleep(seconds=sleep_seconds)
 
-                current_delay_seconds = min(current_delay_seconds * backoff, delay_cap)
-
-        raise RuntimeError('SystemRetrier attempts loop ended unexpectedly.')  # pragma: no cover
+                if policy.deadline_expired:
+                    raise

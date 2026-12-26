@@ -181,7 +181,8 @@ Use the top-level package for contracts and production helpers, and each feature
 | `Poller` / `PollerAsync` | `from clock_pattern import Poller, PollerAsync` | Abstract contracts for condition polling. |
 | `SystemPoller` / `SystemPollerAsync` | `from clock_pattern import SystemPoller, SystemPollerAsync` | Production polling implementations. |
 | `Retrier` / `RetrierAsync` | `from clock_pattern import Retrier, RetrierAsync` | Abstract contracts for retrying operations. |
-| `SystemRetrier` / `SystemRetrierAsync` | `from clock_pattern import SystemRetrier, SystemRetrierAsync` | Production retry implementations. |
+| `SystemRetrier` / `SystemRetrierAsync` | `from clock_pattern import SystemRetrier, SystemRetrierAsync` | Production retry implementations with backoff, full jitter, an `on_retry` hook, and an optional deadline. |
+| `RetryAttempt` | `from clock_pattern import RetryAttempt` | Failed-attempt details passed to the `on_retry` hook. |
 
 ### Test Doubles
 

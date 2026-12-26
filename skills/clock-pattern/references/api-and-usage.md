@@ -14,6 +14,7 @@ from clock_pattern import (
     PollerAsync,
     Retrier,
     RetrierAsync,
+    RetryAttempt,
     Sleeper,
     SleeperAsync,
     Stopwatch,
@@ -181,7 +182,9 @@ result = SystemRetrier(sleeper=sleeper).retry(
 - `backoff` defaults to `1.0`; values above `1.0` increase the delay.
 - `max_delay_seconds=None` leaves delays uncapped. A finite non-negative cap bounds the initial and subsequent delays before jitter; backoff grows from the capped delay. Zero disables sleeping. This is not a total execution timeout.
 - `jitter=True` applies full jitter between zero and the current delay.
-- `retry_on` defaults to `Exception` and may be an exception type or non-empty tuple of exception types.
+- `retry_on` defaults to `Exception` and may be an `Exception` subclass or a tuple of them; other values raise `TypeError`.
+- `on_retry` receives a `RetryAttempt(attempt_number, error, sleep_seconds)` after each retryable failure and before sleeping; the async retrier also awaits async hooks.
+- `deadline` (a `Deadline` or `DeadlineAsync`) bounds the total retry time: sleeps are capped to its remaining seconds and the last error is re-raised once it expired.
 - Falsey successful return values are returned; only configured exceptions trigger retry.
 
 Use `RetrierAsync` as the async contract and `SystemRetrierAsync` as its production implementation.
