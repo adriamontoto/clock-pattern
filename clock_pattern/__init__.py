@@ -1,4 +1,4 @@
-__version__ = '0.13.0'
+__version__ = '1.0.0'
 
 from .clocks import Clock, SystemClock, UtcClock
 from .deadlines import Deadline, DeadlineAsync, SystemDeadline, SystemDeadlineAsync, TimeoutExpiredError

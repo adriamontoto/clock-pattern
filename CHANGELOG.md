@@ -2,6 +2,80 @@
 
 <!-- version list -->
 
+## v1.0.0 (2026-12-26)
+
+### 📦 Build System
+
+- Bump filelock from 4.2.4 to 4.3.0 ([#128](https://github.com/adriamontoto/clock-pattern/pull/128),
+  [`a78eaee`](https://github.com/adriamontoto/clock-pattern/commit/a78eaeefd9aeed4f7bcff20d610cd6e3ca6fa42c))
+
+- Bump the uv-minor-patch group across 1 directory with 7 updates
+  ([#126](https://github.com/adriamontoto/clock-pattern/pull/126),
+  [`43e2065`](https://github.com/adriamontoto/clock-pattern/commit/43e20651d8c4adac829f923292cabf7ed3be3a50))
+
+- Expand package description and keywords
+  ([`cf1a704`](https://github.com/adriamontoto/clock-pattern/commit/cf1a704311e3c0ac699f3b05c28eec3cfcb6464c))
+
+- Update ty to 0.0.115 and rename its rules
+  ([`878c31e`](https://github.com/adriamontoto/clock-pattern/commit/878c31e49351c0a9aa759c068342d0f38b3a8b9d))
+
+### 🤖 Continuous Integration
+
+- Bump https://github.com/commitizen-tools/commitizen from v4.18.0 to 4.19.4
+  ([#127](https://github.com/adriamontoto/clock-pattern/pull/127),
+  [`fab2f1b`](https://github.com/adriamontoto/clock-pattern/commit/fab2f1bc8d584ceb44f3e79acf49c0807620930c))
+
+- Bump https://github.com/commitizen-tools/commitizen from v4.19.4 to 4.20.1
+  ([#130](https://github.com/adriamontoto/clock-pattern/pull/130),
+  [`77723bf`](https://github.com/adriamontoto/clock-pattern/commit/77723bf61dbf96f3bacfdc16e22ac4d7ae2f8c87))
+
+- Bump the actions-minor-patch group across 1 directory with 10 updates
+  ([#120](https://github.com/adriamontoto/clock-pattern/pull/120),
+  [`40e3c46`](https://github.com/adriamontoto/clock-pattern/commit/40e3c46be1d5205e4843c88b677fc951e485a1e5))
+
+- Bump the actions-minor-patch group across 1 directory with 5 updates
+  ([#129](https://github.com/adriamontoto/clock-pattern/pull/129),
+  [`04e0e59`](https://github.com/adriamontoto/clock-pattern/commit/04e0e59fccd07be7699794f30e40b03cb32f02fb))
+
+- Bump the actions-minor-patch group with 2 updates
+  ([#133](https://github.com/adriamontoto/clock-pattern/pull/133),
+  [`6fa6937`](https://github.com/adriamontoto/clock-pattern/commit/6fa69371339fa75cc71b7961995202bdf80659b9))
+
+- Commits do not trigger a release by themselves
+  ([`d1e92b7`](https://github.com/adriamontoto/clock-pattern/commit/d1e92b7cbf2cbee5342bdf030522752a12cdd703))
+
+### 📚 Documentation
+
+- Align guides and agent skill with the current API
+  ([`09c9bb9`](https://github.com/adriamontoto/clock-pattern/commit/09c9bb91329943d979fea5170244ecf2f34d71d8))
+
+### ✨ Features
+
+- **clocks**: Implement return value sequences and strict mode to MockClock
+  ([`bc3843f`](https://github.com/adriamontoto/clock-pattern/commit/bc3843f5d89a25d6daaeccca0585977d15731bec))
+
+- **deadlines**: Implement async deadlines, restart and nested contexts
+  ([`6bef7cf`](https://github.com/adriamontoto/clock-pattern/commit/6bef7cfa08bde93791daad2df14d2e6c1cdd3010))
+
+- **retriers**: Implement on_retry hook and deadline, and validate retry_on
+  ([`9e875b5`](https://github.com/adriamontoto/clock-pattern/commit/9e875b58ed7823587cbf43bf0d5afe38da44ed81))
+
+- **stopwatches**: Make Stopwatch a contract and add SystemStopwatch and MockStopwatch
+  ([`6b5f24b`](https://github.com/adriamontoto/clock-pattern/commit/6b5f24b73465808b14b30b2a4a27904193ccd401))
+
+### 🔨 Refactoring
+
+- **pollers**: Share validation and timeout rules in PollPolicy
+  ([`bf67570`](https://github.com/adriamontoto/clock-pattern/commit/bf67570bac33865fc00758c60bd71cb4053950b6))
+
+### 🧪 Testing
+
+- Remove docstrings from tests
+  ([`f15bae9`](https://github.com/adriamontoto/clock-pattern/commit/f15bae9056b796c445fb8799f8f2647ecdea341c))
+
+- **clocks**: Exclude tzinfo from invalid timezone types
+  ([`ed4e9fd`](https://github.com/adriamontoto/clock-pattern/commit/ed4e9fd9b81db8de19aabbefc0ce067688a71d81))
+
 ## v0.13.0 (2026-11-07)
 
 ### ✨ Features
