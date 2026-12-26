@@ -13,11 +13,10 @@ from asyncio import timeout
 from collections.abc import Awaitable, Callable
 from inspect import isawaitable
 
-from value_object_pattern.usables import BooleanValueObject, PositiveNumberValueObject, PositiveOrZeroNumberValueObject
-
-from clock_pattern.deadlines import SystemDeadline, TimeoutExpiredError
+from clock_pattern.deadlines import TimeoutExpiredError
 from clock_pattern.monotonic_clocks.models import MonotonicClock
 from clock_pattern.pollers.models import PollerAsync
+from clock_pattern.pollers.poll_policy import PollPolicy
 from clock_pattern.sleepers.models import SleeperAsync
 
 
@@ -102,20 +101,13 @@ class SystemPollerAsync(PollerAsync):
         )
         ```
         """
-        PositiveOrZeroNumberValueObject(value=timeout_seconds, title='SystemPollerAsync', parameter='timeout_seconds')
-        PositiveNumberValueObject(value=interval_seconds, title='SystemPollerAsync', parameter='interval_seconds')
-
-        deadline = SystemDeadline(seconds=timeout_seconds, monotonic_clock=self._monotonic_clock)
+        policy = PollPolicy(title='SystemPollerAsync', timeout_seconds=timeout_seconds, interval_seconds=interval_seconds)  # noqa: E501  # fmt: skip
+        deadline = policy.start(monotonic_clock=self._monotonic_clock)
 
         timeout_context = timeout(timeout_seconds)
         try:
             async with timeout_context:
-                await self._poll_until(
-                    condition=condition,
-                    deadline=deadline,
-                    timeout_seconds=timeout_seconds,
-                    interval_seconds=interval_seconds,
-                )
+                await self._poll_until(condition=condition, policy=policy)
 
         except TimeoutError as error:
             if timeout_context.expired():
@@ -127,18 +119,14 @@ class SystemPollerAsync(PollerAsync):
         self,
         *,
         condition: Callable[[], bool | Awaitable[bool]],
-        deadline: SystemDeadline,
-        timeout_seconds: float,
-        interval_seconds: float,
+        policy: PollPolicy,
     ) -> None:
         """
         Poll using the injected clock while the enclosing asyncio timeout bounds awaits.
 
         Args:
             condition (Callable[[], bool | Awaitable[bool]]): Sync or async condition checked until it is true.
-            deadline (SystemDeadline): Deadline used to check for timeout expiration.
-            timeout_seconds (float): Maximum duration to wait.
-            interval_seconds (float): Duration between condition checks.
+            policy (PollPolicy): Started polling policy that decides when polling is done or timed out.
 
         Raises:
             TypeError: If `condition` does not return a boolean.
@@ -146,16 +134,10 @@ class SystemPollerAsync(PollerAsync):
         """
         while True:
             condition_result = condition()
-
             if isawaitable(condition_result):
                 condition_result = await condition_result
 
-            condition_result = BooleanValueObject(value=condition_result, title='SystemPollerAsync', parameter='condition').value  # noqa: E501  # fmt: skip
-            if timeout_seconds > 0 and deadline.elapsed_seconds > timeout_seconds:
-                deadline.raise_if_expired()
-
-            if condition_result:
+            if policy.is_satisfied(condition_result=condition_result):
                 return
 
-            deadline.raise_if_expired()
-            await self._sleeper.sleep(seconds=min(interval_seconds, deadline.remaining_seconds))
+            await self._sleeper.sleep(seconds=policy.next_sleep_seconds())

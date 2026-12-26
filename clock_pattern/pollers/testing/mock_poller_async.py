@@ -12,9 +12,8 @@ else:
 from collections.abc import Awaitable, Callable
 from unittest.mock import AsyncMock
 
-from value_object_pattern.usables import PositiveNumberValueObject, PositiveOrZeroNumberValueObject
-
 from clock_pattern.pollers.models import PollerAsync
+from clock_pattern.pollers.poll_policy import PollPolicy
 
 
 class MockPollerAsync(PollerAsync):
@@ -85,8 +84,7 @@ class MockPollerAsync(PollerAsync):
         poller.assert_poll_until_method_was_called_once_with(condition=condition, timeout_seconds=1)
         ```
         """
-        PositiveOrZeroNumberValueObject(value=timeout_seconds, title='MockPollerAsync', parameter='timeout_seconds')
-        PositiveNumberValueObject(value=interval_seconds, title='MockPollerAsync', parameter='interval_seconds')
+        PollPolicy(title='MockPollerAsync', timeout_seconds=timeout_seconds, interval_seconds=interval_seconds)
 
         await self._poll_until_mock(
             condition=condition,
@@ -147,8 +145,7 @@ class MockPollerAsync(PollerAsync):
         poller.assert_poll_until_method_was_called_once_with(condition=condition, timeout_seconds=1)
         ```
         """
-        PositiveOrZeroNumberValueObject(value=timeout_seconds, title='MockPollerAsync', parameter='timeout_seconds')
-        PositiveNumberValueObject(value=interval_seconds, title='MockPollerAsync', parameter='interval_seconds')
+        PollPolicy(title='MockPollerAsync', timeout_seconds=timeout_seconds, interval_seconds=interval_seconds)
 
         self._poll_until_mock.assert_awaited_once_with(
             condition=condition,

@@ -11,11 +11,9 @@ else:
 
 from collections.abc import Callable
 
-from value_object_pattern.usables import BooleanValueObject, PositiveNumberValueObject, PositiveOrZeroNumberValueObject
-
-from clock_pattern.deadlines import SystemDeadline
 from clock_pattern.monotonic_clocks.models import MonotonicClock
 from clock_pattern.pollers.models import Poller
+from clock_pattern.pollers.poll_policy import PollPolicy
 from clock_pattern.sleepers.models import Sleeper
 
 
@@ -98,17 +96,7 @@ class SystemPoller(Poller):
         )
         ```
         """
-        PositiveOrZeroNumberValueObject(value=timeout_seconds, title='SystemPoller', parameter='timeout_seconds')
-        PositiveNumberValueObject(value=interval_seconds, title='SystemPoller', parameter='interval_seconds')
-
-        deadline = SystemDeadline(seconds=timeout_seconds, monotonic_clock=self._monotonic_clock)
-        while True:
-            condition_result = BooleanValueObject(value=condition(), title='SystemPoller', parameter='condition').value
-            if timeout_seconds > 0 and deadline.elapsed_seconds > timeout_seconds:
-                deadline.raise_if_expired()
-
-            if condition_result:
-                return
-
-            deadline.raise_if_expired()
-            self._sleeper.sleep(seconds=min(interval_seconds, deadline.remaining_seconds))
+        policy = PollPolicy(title='SystemPoller', timeout_seconds=timeout_seconds, interval_seconds=interval_seconds)
+        policy.start(monotonic_clock=self._monotonic_clock)
+        while not policy.is_satisfied(condition_result=condition()):
+            self._sleeper.sleep(seconds=policy.next_sleep_seconds())

@@ -12,9 +12,8 @@ else:
 from collections.abc import Callable
 from unittest.mock import Mock
 
-from value_object_pattern.usables import PositiveNumberValueObject, PositiveOrZeroNumberValueObject
-
 from clock_pattern.pollers.models import Poller
+from clock_pattern.pollers.poll_policy import PollPolicy
 
 
 class MockPoller(Poller):
@@ -85,8 +84,7 @@ class MockPoller(Poller):
         poller.assert_poll_until_method_was_called_once_with(condition=condition, timeout_seconds=1)
         ```
         """
-        PositiveOrZeroNumberValueObject(value=timeout_seconds, title='MockPoller', parameter='timeout_seconds')
-        PositiveNumberValueObject(value=interval_seconds, title='MockPoller', parameter='interval_seconds')
+        PollPolicy(title='MockPoller', timeout_seconds=timeout_seconds, interval_seconds=interval_seconds)
 
         self._poll_until_mock(
             condition=condition,
@@ -147,8 +145,7 @@ class MockPoller(Poller):
         poller.assert_poll_until_method_was_called_once_with(condition=condition, timeout_seconds=1)
         ```
         """
-        PositiveOrZeroNumberValueObject(value=timeout_seconds, title='MockPoller', parameter='timeout_seconds')
-        PositiveNumberValueObject(value=interval_seconds, title='MockPoller', parameter='interval_seconds')
+        PollPolicy(title='MockPoller', timeout_seconds=timeout_seconds, interval_seconds=interval_seconds)
 
         self._poll_until_mock.assert_called_once_with(
             condition=condition,
