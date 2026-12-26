@@ -96,6 +96,21 @@ class LogicalClock(Clock):
 
 Custom clocks are useful for simulations, event replay, deterministic workflows, or infrastructure that owns a logical time source.
 
+## Choose An Elapsed-Time Helper
+
+Depend on the contract, build the production class at the application boundary, and pass the test double in tests:
+
+| Need | Contract | Production | Test double |
+| --- | --- | --- | --- |
+| Read elapsed time | `MonotonicClock` | `SystemMonotonicClock()` | `MockMonotonicClock` |
+| Wait | `Sleeper` / `SleeperAsync` | `SystemSleeper(monotonic_clock=...)` / `SystemSleeperAsync(monotonic_clock=...)` | `MockSleeper` / `MockSleeperAsync` |
+| Measure a duration | `Stopwatch` | `SystemStopwatch(monotonic_clock=...)` | `MockStopwatch` |
+| Limit a duration | `Deadline` / `DeadlineAsync` | `SystemDeadline(seconds=..., monotonic_clock=...)` / `SystemDeadlineAsync(seconds=..., monotonic_clock=...)` | `MockDeadline` / `MockDeadlineAsync` |
+| Wait for a condition | `Poller` / `PollerAsync` | `SystemPoller(sleeper=..., monotonic_clock=...)` / `SystemPollerAsync(sleeper=..., monotonic_clock=...)` | `MockPoller` / `MockPollerAsync` |
+| Repeat after an error | `Retrier` / `RetrierAsync` | `SystemRetrier(sleeper=...)` / `SystemRetrierAsync(sleeper=...)` | `MockRetrier` / `MockRetrierAsync` |
+
+Share one `SystemMonotonicClock` between the helpers that work together.
+
 ## Use Sleepers And Minimum Duration
 
 Inject `Sleeper` when a use case needs to wait. Production code can use `SystemSleeper`; tests can use `MockSleeper`.
@@ -116,8 +131,7 @@ class UseCase:
 use_case = UseCase(sleeper=SystemSleeper(monotonic_clock=SystemMonotonicClock()))
 ```
 
-Async code can depend on `SleeperAsync` and use `SystemSleeperAsync`.
-Its `minimum_duration()` context pads successful work and ordinary errors, but propagates `asyncio.CancelledError` without waiting out the remaining duration. `MockSleeperAsync` follows the same rule without advancing its clock on cancellation.
+Async code can depend on `SleeperAsync` and use `SystemSleeperAsync`. Its `minimum_duration()` context pads successful work and ordinary errors, but propagates `asyncio.CancelledError` without waiting out the remaining duration. `MockSleeperAsync` follows the same rule without advancing its clock on cancellation.
 
 ## Measure Elapsed Time And Deadlines
 
@@ -133,6 +147,9 @@ with SystemStopwatch(monotonic_clock=monotonic_clock) as stopwatch:
 
 print(stopwatch.elapsed_seconds)
 ```
+
+`SystemStopwatch.start()` raises `RuntimeError` while the stopwatch is running. `end()` raises `RuntimeError` when it has not started or has already ended.
+
 ```python unix
 from clock_pattern import SystemDeadline, SystemMonotonicClock
 
@@ -196,18 +213,26 @@ result = SystemRetrier(sleeper=sleeper).retry(
 )
 ```
 
-Both retriers accept `max_delay_seconds=None` by default, preserving uncapped delays. A finite non-negative cap
-limits the initial delay and every subsequent backoff delay before full jitter is applied. Backoff grows from the
-capped delay, not the jittered sample. Zero disables sleeping. This limits each sleep, not the total retry duration
-or the execution time of an operation.
+Both retriers accept `max_delay_seconds=None` by default, preserving uncapped delays. A finite non-negative cap limits the initial delay and every subsequent backoff delay before full jitter is applied. Backoff grows from the capped delay, not the jittered sample. Zero disables sleeping. This limits each sleep, not the total retry duration or the execution time of an operation.
 
-`jitter=True` applies *full jitter*: each sleep is drawn uniformly from `[0, delay]`, so an individual sleep can be
-much shorter than the configured delay.
+`jitter=True` applies *full jitter*: each sleep is drawn uniformly from `[0, delay]`, so an individual sleep can be much shorter than the configured delay. `SystemRetrier` and `SystemRetrierAsync` accept `random_uniform`, a function with the signature of `random.uniform`, so a test can make jitter deterministic:
 
-To observe retries, pass `on_retry`. It receives a `RetryAttempt` with the failed `attempt_number`, the `error`, and the
-`sleep_seconds` about to be slept. `SystemRetrierAsync` also awaits async hooks. To bound the total retry time, pass a
-`deadline`: each sleep is capped to its remaining seconds and the last error is re-raised once it expired. The deadline
-does not interrupt a running operation.
+```python
+from unittest.mock import Mock
+
+from clock_pattern import SystemRetrier
+from clock_pattern.monotonic_clocks.testing import MockMonotonicClock
+from clock_pattern.sleepers.testing import MockSleeper
+
+sleeper = MockSleeper(monotonic_clock=MockMonotonicClock())
+retrier = SystemRetrier(sleeper=sleeper, random_uniform=lambda low, high: high / 2)
+operation = Mock(side_effect=[ConnectionError('offline'), 'done'])
+
+assert retrier.retry(operation=operation, attempts=2, delay_seconds=4, jitter=True) == 'done'
+assert sleeper.sleep_calls == (2.0,)
+```
+
+To observe retries, pass `on_retry`. It receives a `RetryAttempt` with the failed `attempt_number`, the `error`, and the `sleep_seconds` about to be slept. `SystemRetrierAsync` also awaits async hooks. To bound the total retry time, pass a `deadline`: each sleep is capped to its remaining seconds and the last error is re-raised once it expired. The deadline does not interrupt a running operation.
 
 ```python
 from clock_pattern import RetryAttempt, SystemDeadline, SystemMonotonicClock, SystemRetrier, SystemSleeper
@@ -229,13 +254,18 @@ result = SystemRetrier(sleeper=SystemSleeper(monotonic_clock=monotonic_clock)).r
 )
 ```
 
-`retry_on` must be an `Exception` subclass or a tuple of them; other values raise `TypeError` before the operation
-runs.
+`retry_on` must be an `Exception` subclass or a tuple of them; other values raise `TypeError` before the operation runs.
 
 See [practical examples](../examples/README.md) for complete scenarios using real helpers with fake time.
 
-Async contracts are available as `PollerAsync` and `RetrierAsync`; their production implementations are
-`SystemPollerAsync` and `SystemRetrierAsync`.
+Async contracts are available as `PollerAsync` and `RetrierAsync`; their production implementations are `SystemPollerAsync` and `SystemRetrierAsync`.
+
+## Upgrade From 0.13.0
+
+The code after release 0.13.0 has two breaking changes:
+
+- `Stopwatch` is now an abstract contract. Replace `Stopwatch(monotonic_clock=...)` with `SystemStopwatch(monotonic_clock=...)`, and keep `Stopwatch` for type annotations.
+- `Deadline` has a new abstract method, `restart()`. Add it to every custom `Deadline` subclass.
 
 ## Usage Checklist
 

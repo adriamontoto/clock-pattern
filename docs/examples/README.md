@@ -127,3 +127,95 @@ assert clock.current_seconds() == 9.0
 ```
 
 Use `jitter=True` to randomize each sleep between zero and its capped delay. `max_delay_seconds` limits individual sleeps, not total execution time. The same arguments work with `SystemRetrierAsync` and `MockRetrierAsync`; await `retry()` and supply an async operation and sleeper.
+
+## Limit the total retry time and observe each retry
+
+`attempts` limits the number of calls. Pass `deadline` to also limit the total time, and `on_retry` to log or count failures. This service never recovers, so the last error is raised when the 5-second budget ends.
+
+```python
+from unittest.mock import Mock
+
+from clock_pattern import RetryAttempt, SystemDeadline, SystemRetrier
+from clock_pattern.monotonic_clocks.testing import MockMonotonicClock
+from clock_pattern.sleepers.testing import MockSleeper
+
+clock = MockMonotonicClock()
+sleeper = MockSleeper(monotonic_clock=clock)
+fetch_status = Mock(side_effect=ConnectionError('offline'))
+retries: list[RetryAttempt] = []
+
+try:
+    SystemRetrier(sleeper=sleeper).retry(
+        operation=fetch_status,
+        attempts=10,
+        delay_seconds=2,
+        retry_on=ConnectionError,
+        on_retry=retries.append,
+        deadline=SystemDeadline(seconds=5, monotonic_clock=clock),
+    )
+except ConnectionError as error:
+    assert str(error) == 'offline'
+
+assert fetch_status.call_count == 3
+assert [retry.attempt_number for retry in retries] == [1, 2, 3]
+assert sleeper.sleep_calls == (2.0, 2.0, 1.0)
+```
+
+The third sleep is 1 second because only 1 second remains. `on_retry` runs before the sleep, so it also receives the third failure, although no fourth call follows. The deadline does not interrupt a running operation.
+
+## Limit async work with an injected deadline
+
+Accept `DeadlineAsync` when the caller owns the time budget. In production, pass `SystemDeadlineAsync(seconds=5, monotonic_clock=SystemMonotonicClock())`, which cancels the block when it expires. `MockDeadlineAsync` does not cancel; it checks expiry when the block starts and when it ends without an error.
+
+```python
+from collections.abc import Awaitable, Callable
+
+from clock_pattern import DeadlineAsync, TimeoutExpiredError
+from clock_pattern.deadlines.testing import MockDeadlineAsync
+
+
+async def build_report(*, fetch: Callable[[], Awaitable[str]], deadline: DeadlineAsync) -> str:
+    async with deadline:
+        return await fetch()
+
+
+deadline = MockDeadlineAsync(seconds=5)
+
+
+async def slow_fetch() -> str:
+    deadline.advance(seconds=6)
+    return 'late report'
+
+
+try:
+    await build_report(fetch=slow_fetch, deadline=deadline)
+except TimeoutExpiredError as error:
+    assert error.elapsed_seconds == 6.0
+else:
+    raise AssertionError('The deadline must expire.')
+```
+
+## Measure a duration with an injected Stopwatch
+
+In production, pass `SystemStopwatch(monotonic_clock=SystemMonotonicClock())`.
+
+```python
+from collections.abc import Callable
+
+from clock_pattern import Stopwatch
+from clock_pattern.stopwatches.testing import MockStopwatch
+
+
+def is_slow(*, operation: Callable[[], None], stopwatch: Stopwatch) -> bool:
+    with stopwatch:
+        operation()
+
+    return stopwatch.elapsed_seconds > 1
+
+
+stopwatch = MockStopwatch()
+
+assert is_slow(operation=lambda: stopwatch.advance(seconds=1.5), stopwatch=stopwatch)
+stopwatch.assert_start_method_was_called_once()
+stopwatch.assert_end_method_was_called_once()
+```

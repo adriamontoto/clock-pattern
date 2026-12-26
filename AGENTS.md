@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Clock Pattern is a typed Python package that turns time into an injectable dependency. The package exposes an abstract `Clock` interface plus concrete clock implementations for production and tests.
+Clock Pattern is a typed Python package that turns time into an injectable dependency. The package exposes abstract contracts for clocks, monotonic clocks, sleepers, stopwatches, deadlines, pollers, and retriers, plus concrete implementations for production and tests.
 
 Key paths:
 
@@ -10,7 +10,12 @@ Key paths:
 - `clock_pattern/clocks/system_clock.py`: timezone-aware system clock.
 - `clock_pattern/clocks/utc_clock.py`: UTC clock implementation.
 - `clock_pattern/clocks/testing/`: `FixedClock` and `MockClock` test utilities.
+- `clock_pattern/{monotonic_clocks,sleepers,stopwatches,deadlines,pollers,retriers}/`: elapsed-time features. Each one keeps contracts in `models/`, production code in `system_*.py`, and test doubles in `testing/`.
+- `clock_pattern/__init__.py` and package `__init__.py` files: public exports.
 - `tests/`: pytest suite organized to mirror `clock_pattern/`.
+- `tests/test_docstrings.py`: Sybil setup that runs the Python examples in docstrings and Markdown files.
+- `docs/`: user guides.
+- `skills/clock-pattern/`: installable Agent Skill that mirrors the public API and usage guidance.
 - `pyproject.toml`: package metadata and tool configuration.
 - `Makefile`: canonical local workflow.
 
@@ -24,8 +29,7 @@ Run commands from the repository root.
 - Create the default virtual environment, install all dependency groups, and install hooks: `make setup`
 - Create all configured virtual environments: `make setup-all`
 - Install all dependency groups into an existing environment: `make install`
-- Install one dependency group with `make install GROUP=<group>`. Configured groups are `coverage`, `develop`, `format`,
-  `lint`, `release`, and `test`; `GROUP=all` installs all of them.
+- Install one dependency group with `make install GROUP=<group>`. Configured groups are `coverage`, `develop`, `format`, `lint`, `release`, and `test`; `GROUP=all` installs all of them.
 
 The Makefile defaults to:
 
@@ -55,8 +59,7 @@ There is no database or application server to start.
 - Add or update tests for behavior changes.
 - For public API changes, update exports in `clock_pattern/__init__.py` or package `__init__.py` files as needed.
 - Keep `clock_pattern/py.typed` present so package typing remains advertised.
-- This repository commits `uv.lock`; update it only when dependency changes require it and keep unrelated lockfile
-  churn out of other changes.
+- This repository commits `uv.lock`; update it only when dependency changes require it and keep unrelated lockfile churn out of other changes.
 
 Use this local verification loop for code changes:
 
@@ -94,11 +97,12 @@ Test conventions:
 
 - Tests live under `tests/` and mirror package structure.
 - Test files use `test_*.py` naming.
+- Do not add parametrized tests; use separate test functions for distinct cases.
 - Existing tests use `pytest.mark.unit_testing`.
 - Assertions are plain `assert`; Ruff permits `assert` in test files.
-- Exception tests should include the complete stable message in `pytest.raises(match=...)`; use narrowly scoped
-  wildcards only for generated values or unstable third-party details.
+- Exception tests should include the complete stable message in `pytest.raises(match=...)`; use narrowly scoped wildcards only for generated values or unstable third-party details.
 - Test data helpers come from `object_mother_pattern` where useful.
+- `make test` also runs every `python` block in docstrings and Markdown files. Use a `python unix` block for examples that need `SIGALRM`.
 - Keep clock tests deterministic. Prefer `FixedClock` or `MockClock` when testing code that depends on time.
 
 Coverage is configured in `pyproject.toml` with branch coverage enabled for `clock_pattern`. CI expects 100% minimum coverage for published reports, so consider uncovered branches and failure paths when changing behavior.
@@ -114,6 +118,8 @@ The canonical style is defined in `pyproject.toml`.
 - Ty rules are configured in `pyproject.toml`.
 - Imports are sorted by Ruff/isort with `clock_pattern` as first-party.
 - Public modules and classes use docstrings following the existing PEP 257 style.
+- Test modules, test functions, and test helpers carry no docstrings; name each test after the behavior it checks.
+- In Markdown files, keep each paragraph and list item on one line; do not hard-wrap prose. Nested list items stay on their own lines.
 - Keep runtime code compatible with Python `>=3.11`.
 - When using `typing.override`, preserve the existing compatibility pattern that imports from `typing` on Python 3.12+ and from `typing_extensions` otherwise.
 - Use existing `value_object_pattern` validators for argument validation when nearby code does so.
@@ -123,8 +129,9 @@ Architecture conventions:
 - New clock implementations should subclass `clock_pattern.clocks.models.clock.Clock`.
 - `now()` returns `datetime`; `today()` returns `date`.
 - Clocks that return real time should be timezone-aware.
-- Test-only clocks belong under `clock_pattern/clocks/testing/`.
+- Test-only clocks belong under `clock_pattern/clocks/testing/`. Other test doubles belong under the `testing/` package of their feature.
 - Export user-facing production clocks from `clock_pattern/clocks/__init__.py` and, when appropriate, `clock_pattern/__init__.py`.
+- When public APIs, import paths, behavior, examples, or documented package-version facts change, update `docs/` and the Agent Skill under `skills/clock-pattern/` in the same change, and the root README where it fits.
 
 ## Build And Release
 

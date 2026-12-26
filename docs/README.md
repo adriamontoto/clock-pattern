@@ -1,7 +1,6 @@
 # Clock Pattern Documentation
 
-Clock Pattern makes time an explicit dependency. Application code depends on `Clock`, production wiring chooses a real
-clock, and tests choose deterministic clocks.
+Clock Pattern makes time an explicit dependency. Application code depends on `Clock`, production wiring chooses a real clock, and tests choose deterministic clocks.
 
 Use this page as the documentation hub:
 
@@ -9,8 +8,9 @@ Use this page as the documentation hub:
 | --- | --- |
 | [Usage Guide](usage/README.md) | How to inject clocks, sleepers, deadlines, pollers, and retriers. |
 | [Timezone Guide](timezones/README.md) | UTC defaults, `SystemClock` timezone configuration, and date-boundary guidance. |
-| [Practical Examples](examples/README.md) | Token expiration, cache TTL, job polling, and capped retries. |
+| [Practical Examples](examples/README.md) | Token expiration, cache TTL, job polling, capped retries, time budgets, async deadlines, and stopwatches. |
 | [Testing Guide](testing/README.md) | How to use clock and elapsed-time test doubles for deterministic tests. |
+| [AI Agent Skill](../skills/clock-pattern/SKILL.md) | Teach coding agents to select and apply the package safely. |
 
 ## Wall-Clock API
 
@@ -22,8 +22,7 @@ from clock_pattern import Clock, SystemClock, UtcClock
 
 ## Elapsed-Time API
 
-Elapsed-time contracts, implementations, the stopwatch, and timeout error are also available from the top-level
-package:
+Elapsed-time contracts, implementations, the stopwatch, and timeout error are also available from the top-level package:
 
 ```python
 from clock_pattern import (
@@ -70,11 +69,12 @@ Test doubles live under each feature's `testing` package:
 
 ```python
 from clock_pattern.clocks.testing import FixedClock, MockClock
-from clock_pattern.deadlines.testing import MockDeadline
+from clock_pattern.deadlines.testing import MockDeadline, MockDeadlineAsync
 from clock_pattern.monotonic_clocks.testing import MockMonotonicClock
 from clock_pattern.pollers.testing import MockPoller, MockPollerAsync
 from clock_pattern.retriers.testing import MockRetrier, MockRetrierAsync
 from clock_pattern.sleepers.testing import MockSleeper, MockSleeperAsync
+from clock_pattern.stopwatches.testing import MockStopwatch
 ```
 
 ## Clock Contract
@@ -86,11 +86,9 @@ Every clock exposes two methods:
 | `now()` | `datetime` | Current or prepared datetime for the clock implementation. |
 | `today()` | `date` | Current or prepared date for the clock implementation. |
 
-`SystemClock` and `UtcClock` read real system time. `FixedClock` and `MockClock` are test utilities and should usually
-stay in test code.
+`SystemClock` and `UtcClock` read real system time. `FixedClock` and `MockClock` are test utilities and should usually stay in test code.
 
-Elapsed-duration helpers use `MonotonicClock` instead of wall-clock datetimes. Use them for sleeps, minimum durations,
-stopwatches, deadlines, polling, and retries.
+Elapsed-duration helpers use `MonotonicClock` instead of wall-clock datetimes. Use them for sleeps, minimum durations, stopwatches, deadlines, polling, and retries.
 
 ## Recommended Flow
 

@@ -20,10 +20,7 @@
     </a>
 </p>
 
-The **Clock Pattern** is a Python 🐍 package that turns time into an injectable dependency 🧩. Instead of scattering
-`datetime.now()` or `date.today()` through application code, domain services depend on a small `Clock` interface. That
-keeps time-sensitive logic deterministic in tests, makes timezone choices explicit, and lets production code swap clock
-implementations without touching business rules.
+The **Clock Pattern** is a Python 🐍 package that turns time into an injectable dependency 🧩. Instead of scattering `datetime.now()` or `date.today()` through application code, domain services depend on a small `Clock` interface. That keeps time-sensitive logic deterministic in tests, makes timezone choices explicit, and lets production code swap clock implementations without touching business rules.
 <br><br>
 
 ## Table of Contents
@@ -59,8 +56,7 @@ You can install the companion AI-agent skill from [skills.sh](https://www.skills
 npx skills add adriamontoto/clock-pattern
 ```
 
-Review the skill source in [`skills/clock-pattern`](skills/clock-pattern) before installing it in sensitive
-environments.
+Review the skill source in [`skills/clock-pattern`](skills/clock-pattern) before installing it in sensitive environments.
 
 <p align="right">
     <a href="#readme-top">🔼 Back to top</a>
@@ -75,9 +71,9 @@ The root README is the entry point. Deeper guides live in this repository and ar
 - [`docs/README.md`](docs/README.md): Documentation hub.
 - [`docs/usage/README.md`](docs/usage/README.md): Core usage patterns and service composition.
 - [`docs/timezones/README.md`](docs/timezones/README.md): Timezone behavior, UTC defaults, and date-boundary guidance.
-- [`docs/examples/README.md`](docs/examples/README.md): Token expiration, cache TTL, polling, and retry recipes.
-- [`docs/testing/README.md`](docs/testing/README.md): `FixedClock`, `MockClock`, and deterministic test patterns.
-
+- [`docs/examples/README.md`](docs/examples/README.md): Token expiration, cache TTL, polling, retry, time budget, async deadline, and stopwatch recipes.
+- [`docs/testing/README.md`](docs/testing/README.md): Test doubles for every contract, and deterministic test patterns.
+- [`AI Skill`](skills/clock-pattern/SKILL.md): Installable skill package that teaches AI agents how to use Clock Pattern.
 
 <p align="right">
     <a href="#readme-top">🔼 Back to top</a>
@@ -87,8 +83,7 @@ The root README is the entry point. Deeper guides live in this repository and ar
 
 ## ⚡ Quick Start
 
-Inject a `Clock` into code that needs the current time. Production code can pass a real clock, while tests can pass a
-fixed or mock clock.
+Inject a `Clock` into code that needs the current time. Production code can pass a real clock, while tests can pass a fixed or mock clock.
 
 ```python
 from clock_pattern import Clock, UtcClock
@@ -106,8 +101,7 @@ service = TimestampService(clock=UtcClock())
 print(service.issued_at())
 ```
 
-Use [`SystemClock`](https://github.com/adriamontoto/clock-pattern/blob/master/clock_pattern/clocks/system_clock.py) when
-you need a specific timezone:
+Use [`SystemClock`](https://github.com/adriamontoto/clock-pattern/blob/master/clock_pattern/clocks/system_clock.py) when you need a specific timezone:
 
 ```python
 from clock_pattern import SystemClock
@@ -125,8 +119,7 @@ print(clock.now())
 
 ## 🧩 Why Inject a Clock?
 
-Time is global state. Reading it directly from the operating system makes behavior depend on the moment a test happens
-to run, the machine timezone, daylight-saving transitions, and the speed of the test suite.
+Time is global state. Reading it directly from the operating system makes behavior depend on the moment a test happens to run, the machine timezone, daylight-saving transitions, and the speed of the test suite.
 
 Clock Pattern keeps those decisions explicit:
 
@@ -142,9 +135,7 @@ The package exposes two methods:
 | `now()` | `datetime` | Timestamps, expiration windows, and audit fields. |
 | `today()` | `date` | Calendar rules, billing days, holiday checks, date-only decisions. |
 
-Clock Pattern also includes injectable helpers for elapsed-duration behavior: monotonic clocks, sleepers, stopwatches,
-deadlines, pollers, and retriers. These use monotonic seconds instead of wall-clock datetimes so system clock changes do
-not affect timeout or retry behavior.
+Clock Pattern also includes injectable helpers for elapsed-duration behavior: monotonic clocks, sleepers, stopwatches, deadlines, pollers, and retriers. These use monotonic seconds instead of wall-clock datetimes so system clock changes do not affect timeout or retry behavior.
 
 <p align="right">
     <a href="#readme-top">🔼 Back to top</a>
@@ -240,11 +231,18 @@ SystemRetrier(sleeper=sleeper).retry(
 )
 ```
 
-`SystemDeadline` context managers use `SIGALRM` to interrupt Python code and interruptible system calls. Context use is
-limited to Unix main-thread execution, cannot be nested or share an existing alarm, and may be delayed by C code that
-does not return control to the Python interpreter. Deadline properties and `raise_if_expired()` remain cooperative when
-used outside a context manager. `TimeoutExpiredError.elapsed_seconds` exposes the measured elapsed duration reported by
-either timeout path.
+`SystemDeadline` context managers use `SIGALRM` to interrupt Python code and interruptible system calls. Context use is limited to Unix main-thread execution and may be delayed by C code that does not return control to the Python interpreter. Contexts can be nested, and the deadline that expires first fires. They refuse to replace a `SIGALRM` handler or timer installed by other code. Deadline properties and `raise_if_expired()` remain cooperative when used outside a context manager. `TimeoutExpiredError.elapsed_seconds` exposes the measured elapsed duration reported by either timeout path.
+
+Use `SystemDeadlineAsync` in asyncio code. It does not use signals, so it works on every platform:
+
+```python
+from clock_pattern import SystemDeadlineAsync, SystemMonotonicClock
+
+async with SystemDeadlineAsync(seconds=5, monotonic_clock=SystemMonotonicClock()):
+    pass
+```
+
+Both deadlines start counting when they are created, not when the context is entered. Call `restart()` to make the full duration available again.
 
 <p align="right">
     <a href="#readme-top">🔼 Back to top</a>
@@ -254,8 +252,7 @@ either timeout path.
 
 ## 🌍 Timezone Behavior
 
-`SystemClock` accepts either an IANA timezone string or a `tzinfo` instance. It converts strings to `ZoneInfo`, preserves
-`tzinfo` instances directly, and uses the resulting timezone for both `now()` and `today()`.
+`SystemClock` accepts either an IANA timezone string or a `tzinfo` instance. It converts strings to `ZoneInfo`, preserves `tzinfo` instances directly, and uses the resulting timezone for both `now()` and `today()`.
 
 ```python
 from datetime import UTC
@@ -273,9 +270,7 @@ print(madrid_clock.timezone)
 
 `UtcClock` is a convenience clock for the common production choice of UTC.
 
-`today()` is calculated in the clock timezone. Around midnight, `SystemClock(timezone='UTC').today()` and
-`SystemClock(timezone='America/New_York').today()` may return different dates. For more details, see
-[`docs/timezones/README.md`](docs/timezones/README.md).
+`today()` is calculated in the clock timezone. Around midnight, `SystemClock(timezone='UTC').today()` and `SystemClock(timezone='America/New_York').today()` may return different dates. For more details, see [`docs/timezones/README.md`](docs/timezones/README.md).
 
 <p align="right">
     <a href="#readme-top">🔼 Back to top</a>
@@ -325,10 +320,7 @@ More testing recipes are available in [`docs/testing/README.md`](docs/testing/RE
 
 ## 🎄 Real-Life Case: Christmas Detector Service
 
-This service checks whether the current date falls within a Christmas holiday range. The service depends on `Clock`, so
-production code can use [`UtcClock`](https://github.com/adriamontoto/clock-pattern/blob/master/clock_pattern/clocks/utc_clock.py)
-and tests can use [`MockClock`](https://github.com/adriamontoto/clock-pattern/blob/master/clock_pattern/clocks/testing/mock_clock.py)
-without changing the service.
+This service checks whether the current date falls within a Christmas holiday range. The service depends on `Clock`, so production code can use [`UtcClock`](https://github.com/adriamontoto/clock-pattern/blob/master/clock_pattern/clocks/utc_clock.py) and tests can use [`MockClock`](https://github.com/adriamontoto/clock-pattern/blob/master/clock_pattern/clocks/testing/mock_clock.py) without changing the service.
 
 ```python
 from datetime import date

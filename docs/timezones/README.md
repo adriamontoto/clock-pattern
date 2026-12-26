@@ -1,7 +1,6 @@
 # Timezone Guide
 
-Timezone behavior is part of the clock choice. Clock Pattern makes that choice visible instead of burying it inside
-ad-hoc datetime calls.
+Timezone behavior is part of the clock choice. Clock Pattern makes that choice visible instead of burying it inside ad-hoc datetime calls.
 
 ## UTC By Default
 
@@ -31,11 +30,9 @@ from clock_pattern import SystemClock
 clock = SystemClock(timezone='America/New_York')
 ```
 
-The timezone string must be valid for Python's `zoneinfo.ZoneInfo`. Empty strings, untrimmed strings, invalid names, and
-unsupported types are rejected by the underlying value-object validators.
+The timezone string must be valid for Python's `zoneinfo.ZoneInfo`. Empty strings, untrimmed strings, invalid names, and unsupported types are rejected by the underlying value-object validators.
 
-You can also pass a `datetime.tzinfo` instance, including a fixed-offset or custom timezone. `SystemClock` preserves that
-instance instead of converting it to `ZoneInfo`.
+You can also pass a `datetime.tzinfo` instance, including a fixed-offset or custom timezone. `SystemClock` preserves that instance instead of converting it to `ZoneInfo`.
 
 ## `today()` Follows The Clock Timezone
 
@@ -48,8 +45,7 @@ utc_clock = SystemClock(timezone='UTC')
 new_york_clock = SystemClock(timezone='America/New_York')
 ```
 
-At the same instant, these clocks can produce different dates. For billing days, holiday windows, regional business
-hours, and legal deadlines, choose the timezone that owns the rule.
+At the same instant, these clocks can produce different dates. For billing days, holiday windows, regional business hours, and legal deadlines, choose the timezone that owns the rule.
 
 ## Naive Datetimes In Test Clocks
 

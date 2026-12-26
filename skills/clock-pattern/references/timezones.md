@@ -13,8 +13,7 @@ default_clock = SystemClock()
 utc_clock = UtcClock()
 ```
 
-UTC is usually the right default for persistence, event payloads, audit fields, logs, queues, and cross-service
-timestamps.
+UTC is usually the right default for persistence, event payloads, audit fields, logs, queues, and cross-service timestamps.
 
 ## Local Calendar Rules
 
@@ -26,28 +25,24 @@ from clock_pattern import SystemClock
 clock = SystemClock(timezone='America/New_York')
 ```
 
-Timezone strings must be valid IANA timezone names supported by Python `zoneinfo.ZoneInfo`. Empty strings, untrimmed
-strings, invalid names, and unsupported types are rejected.
+Timezone strings must be valid IANA timezone names supported by Python `zoneinfo.ZoneInfo`. Empty strings, untrimmed strings, invalid names, and unsupported types are rejected.
 
 `SystemClock` also accepts and preserves `datetime.tzinfo` instances, including fixed-offset and custom timezones.
 
 ## `today()` Is Timezone-Sensitive
 
-`today()` is calculated in the clock timezone. Around midnight, two clocks can return different dates at the same
-instant.
+`today()` is calculated in the clock timezone. Around midnight, two clocks can return different dates at the same instant.
 
 Use the timezone that owns the rule:
 
 - UTC for cross-service timestamps and storage boundaries.
 - Local timezone for billing days, holiday windows, regional business hours, and legal deadlines.
 
-Avoid comparing date-only values produced by clocks with different timezone assumptions unless that difference is the
-behavior under test.
+Avoid comparing date-only values produced by clocks with different timezone assumptions unless that difference is the behavior under test.
 
 ## Test Clock Timezones
 
-`FixedClock` and `MockClock.prepare_now_method_return_value()` normalize naive datetimes to UTC. Timezone-aware
-datetimes are preserved. `MockClock(strict=True)` rejects naive datetimes instead.
+`FixedClock` and `MockClock.prepare_now_method_return_value()` normalize naive datetimes to UTC. Timezone-aware datetimes are preserved. `MockClock(strict=True)` rejects naive datetimes instead.
 
 ```python
 from datetime import datetime

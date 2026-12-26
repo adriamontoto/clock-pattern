@@ -34,6 +34,17 @@ from clock_pattern import (
 )
 ```
 
+## Version Differences
+
+This skill follows the repository working tree. Its package metadata is still 0.13.0, but these APIs were added after that release and are missing when a project installs `clock-pattern==0.13.0`:
+
+- `SystemStopwatch`, `MockStopwatch`, and `Stopwatch` as an abstract contract. In 0.13.0, `Stopwatch(monotonic_clock=...)` is the concrete class.
+- `DeadlineAsync`, `SystemDeadlineAsync`, `MockDeadlineAsync`, `restart()` on deadlines, and nested `SystemDeadline` contexts.
+- `RetryAttempt`, and the `on_retry` and `deadline` arguments of `retry()`.
+- `MockClock(strict=True)`, `prepare_now_method_return_values()`, and `prepare_today_method_return_values()`.
+
+When upgrading from 0.13.0, replace `Stopwatch(...)` calls with `SystemStopwatch(...)`, and add `restart()` to custom `Deadline` subclasses.
+
 ## Wall-Clock Time
 
 - `Clock` is the abstract contract for `now() -> datetime` and `today() -> date`.
@@ -111,6 +122,7 @@ Use `Stopwatch` as the injectable contract. `SystemStopwatch(monotonic_clock=...
 
 - `.start()` starts the stopwatch and returns itself.
 - `.end()` stops the stopwatch and returns elapsed seconds.
+- `.start()` raises `RuntimeError` while running. `.end()` raises `RuntimeError` before start or after end.
 - `.elapsed_seconds` is `0.0` before start, live while running, and fixed after end.
 - `.is_running` reports whether it is currently running.
 - It can be used as a context manager.
@@ -150,12 +162,9 @@ except TimeoutExpiredError as error:
 
 ## Polling
 
-Use `Poller` as the injectable contract. In production, construct a `SystemMonotonicClock`, inject it into a
-`SystemSleeper` and `SystemPoller`, then call
-`poller.poll_until(condition=..., timeout_seconds=..., interval_seconds=0.1)` when success is a predicate. It raises `TimeoutExpiredError` when the timeout expires.
+Use `Poller` as the injectable contract. In production, construct a `SystemMonotonicClock`, inject it into a `SystemSleeper` and `SystemPoller`, then call `poller.poll_until(condition=..., timeout_seconds=..., interval_seconds=0.1)` when success is a predicate. It raises `TimeoutExpiredError` when the timeout expires.
 
-Use `PollerAsync` as the async contract and `SystemPollerAsync` as its production implementation. Inject a `SystemSleeperAsync` and their shared monotonic clock. The async poller accepts sync or async conditions.
-Its timeout covers the entire poll and cancels overdue awaits, raising `TimeoutExpiredError`. Synchronous blocking code cannot be interrupted, and conditions must propagate cancellation. External cancellation and condition exceptions are preserved. Zero timeout permits immediate evaluation but cancels on suspension. Injected-clock checks still apply; the cancellation timer uses the event loop's clock, while error elapsed seconds come from the injected clock.
+Use `PollerAsync` as the async contract and `SystemPollerAsync` as its production implementation. Inject a `SystemSleeperAsync` and their shared monotonic clock. The async poller accepts sync or async conditions. Its timeout covers the entire poll and cancels overdue awaits, raising `TimeoutExpiredError`. Synchronous blocking code cannot be interrupted, and conditions must propagate cancellation. External cancellation and condition exceptions are preserved. Zero timeout permits immediate evaluation but cancels on suspension. Injected-clock checks still apply; the cancellation timer uses the event loop's clock, while error elapsed seconds come from the injected clock.
 
 ## Retrying
 
@@ -181,7 +190,7 @@ result = SystemRetrier(sleeper=sleeper).retry(
 - `delay_seconds` defaults to `0.0`.
 - `backoff` defaults to `1.0`; values above `1.0` increase the delay.
 - `max_delay_seconds=None` leaves delays uncapped. A finite non-negative cap bounds the initial and subsequent delays before jitter; backoff grows from the capped delay. Zero disables sleeping. This is not a total execution timeout.
-- `jitter=True` applies full jitter between zero and the current delay.
+- `jitter=True` applies full jitter between zero and the current delay. Pass `random_uniform` to the `SystemRetrier` or `SystemRetrierAsync` constructor to make jitter deterministic in tests.
 - `retry_on` defaults to `Exception` and may be an `Exception` subclass or a tuple of them; other values raise `TypeError`.
 - `on_retry` receives a `RetryAttempt(attempt_number, error, sleep_seconds)` after each retryable failure and before sleeping; the async retrier also awaits async hooks.
 - `deadline` (a `Deadline` or `DeadlineAsync`) bounds the total retry time: sleeps are capped to its remaining seconds and the last error is re-raised once it expired.

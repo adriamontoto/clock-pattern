@@ -12,6 +12,8 @@ Clock Pattern is most useful when tests need stable time. Instead of freezing gl
 | `MockDeadline` / `MockDeadlineAsync` | The unit depends directly on a deadline. | Advances explicitly and records expiry checks and restarts. |
 | `MockStopwatch` | The unit depends directly on a stopwatch. | Advances explicitly and records `start()` / `end()` calls. |
 | `MockSleeper` / `MockSleeperAsync` | The test needs sleep assertions without real waiting. | Records sleep calls and advances a mock monotonic clock. |
+| `MockPoller` / `MockPollerAsync` | The unit delegates polling. | Records the call and can raise a prepared exception. |
+| `MockRetrier` / `MockRetrierAsync` | The unit delegates retrying. | Records the call and returns or raises a prepared result. |
 
 ## FixedClock
 
@@ -47,8 +49,7 @@ assert clock.now().isoformat() == '2025-01-01T00:00:00+00:00'
 
 `advance()` accepts non-negative timedeltas and uses elapsed-time arithmetic through UTC, preserving the original timezone across daylight-saving changes. A day means 24 elapsed hours. `set()` permits backward jumps and normalizes naive datetimes to UTC, just like construction. Invalid adjustments leave the clock unchanged.
 
-See the [practical examples](../examples/README.md) for token expiration, cache TTL, polling, and retries.
-
+See the [practical examples](../examples/README.md) for complete scenarios.
 
 ## MockClock
 
@@ -120,13 +121,58 @@ When used as a context manager, `MockDeadline` raises before an already-expired 
 
 Poller and retrier test doubles implement their subsystem contracts and live under the corresponding testing packages:
 
+Mock pollers and retriers validate and record the arguments. They never evaluate the condition and never call the operation, `on_retry`, or `deadline`. Test the retry schedule itself with `SystemRetrier` and `MockSleeper`.
+
 ```python
+from collections.abc import Callable
+
+from clock_pattern import Retrier, TimeoutExpiredError
 from clock_pattern.pollers.testing import MockPoller
 from clock_pattern.retriers.testing import MockRetrier
 
-poller = MockPoller()
+
+class StatusService:
+    def __init__(self, *, fetch: Callable[[], str], retrier: Retrier) -> None:
+        self._fetch = fetch
+        self._retrier = retrier
+
+    def status(self) -> str:
+        return self._retrier.retry(operation=self._fetch, attempts=3, delay_seconds=1)
+
+
+def fetch() -> str:
+    return 'not called'
+
+
 retrier = MockRetrier()
+retrier.prepare_retry_method_return_value(value='ready')
+
+assert StatusService(fetch=fetch, retrier=retrier).status() == 'ready'
+retrier.assert_retry_method_was_called_once_with(operation=fetch, attempts=3, delay_seconds=1)
+
+poller = MockPoller()
+poller.prepare_poll_until_method_exception(exception=TimeoutExpiredError(elapsed_seconds=5.0))
+
+try:
+    poller.poll_until(condition=lambda: True, timeout_seconds=5)
+except TimeoutExpiredError as error:
+    assert error.elapsed_seconds == 5.0
 ```
+
+Without a prepared value, `retry()` returns `None`.
+
+## Test Double Methods
+
+| Test double | Prepare or control | Inspect or assert |
+| --- | --- | --- |
+| `FixedClock` | `set()`, `advance()` | None |
+| `MockClock` | `prepare_now_method_return_value()`, `prepare_now_method_return_values()`, `prepare_today_method_return_value()`, `prepare_today_method_return_values()` | `assert_now_method_was_called_once()`, `assert_now_method_was_not_called()`, `assert_today_method_was_called_once()`, `assert_today_method_was_not_called()` |
+| `MockMonotonicClock` | `advance()`, `set_current_seconds()` | `assert_current_seconds_method_was_called_once()`, `assert_current_seconds_method_was_not_called()` |
+| `MockSleeper` / `MockSleeperAsync` | The injected `MockMonotonicClock` | `sleep_calls`, `assert_sleep_method_was_called_once_with()`, `assert_sleep_method_was_not_called()` |
+| `MockStopwatch` | `advance()` | `assert_start_method_was_called_once()`, `assert_start_method_was_not_called()`, `assert_end_method_was_called_once()`, `assert_end_method_was_not_called()` |
+| `MockDeadline` / `MockDeadlineAsync` | `advance()` | `assert_raise_if_expired_method_was_called_once()`, `assert_raise_if_expired_method_was_not_called()`, `assert_restart_method_was_called_once()`, `assert_restart_method_was_not_called()` |
+| `MockPoller` / `MockPollerAsync` | `prepare_poll_until_method_exception()` | `assert_poll_until_method_was_called_once_with()`, `assert_poll_until_method_was_not_called()` |
+| `MockRetrier` / `MockRetrierAsync` | `prepare_retry_method_return_value()`, `prepare_retry_method_exception()` | `assert_retry_method_was_called_once()`, `assert_retry_method_was_called_once_with()`, `assert_retry_method_was_not_called()` |
 
 ## Service Example
 
