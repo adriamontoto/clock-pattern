@@ -12,7 +12,7 @@ include = ['clock_pattern/']
 
 [project]
 name = 'clock-pattern'
-description = 'The Clock Pattern is a Python package that turns time into an injectable dependency.'
+description = 'The Clock Pattern is a Python package that turns time into an injectable dependency: clocks, monotonic clocks, sleepers, stopwatches, deadlines, timeouts, pollers, and retriers with backoff, all with test doubles.'
 readme = './README.md'
 authors = [{ name = 'Adria Montoto' }]
 license = 'MIT'
@@ -37,6 +37,20 @@ keywords = [
     'pattern',
     'dependency-injection',
     'domain-driven-design',
+    'time',
+    'timezone',
+    'testing',
+    'mock',
+    'monotonic',
+    'sleep',
+    'stopwatch',
+    'deadline',
+    'timeout',
+    'polling',
+    'retry',
+    'backoff',
+    'jitter',
+    'asyncio',
 ]
 requires-python = '>=3.11'
 dependencies = [
