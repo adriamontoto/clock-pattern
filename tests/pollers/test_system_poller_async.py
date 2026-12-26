@@ -1,7 +1,3 @@
-"""
-Test SystemPollerAsync poller.
-"""
-
 from asyncio import CancelledError, Event, create_task, timeout
 from re import escape
 from typing import Any, cast
@@ -20,9 +16,6 @@ from clock_pattern.sleepers.testing import MockSleeperAsync
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_poll_until_method_cancels_hanging_condition_at_zero_timeout() -> None:
-    """
-    Test SystemPollerAsync cancels and cleans up a suspended condition at a zero timeout.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeperAsync(monotonic_clock=monotonic_clock)
     cleaned_up = Event()
@@ -52,9 +45,6 @@ async def test_system_poller_async_poll_until_method_cancels_hanging_condition_a
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_poll_until_method_cancels_hanging_condition_at_positive_timeout() -> None:
-    """
-    Test SystemPollerAsync cancels and cleans up a suspended condition at a positive timeout.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeperAsync(monotonic_clock=monotonic_clock)
     cleaned_up = Event()
@@ -85,9 +75,6 @@ async def test_system_poller_async_poll_until_method_cancels_hanging_condition_a
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_poll_until_method_cancels_hanging_sleeper() -> None:
-    """
-    Test SystemPollerAsync bounds sleeping between condition checks with the same timeout.
-    """
     sleeper = AsyncMock(spec=SleeperAsync)
     cleaned_up = Event()
 
@@ -116,9 +103,6 @@ async def test_system_poller_async_poll_until_method_cancels_hanging_sleeper() -
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_poll_until_method_preserves_external_cancellation() -> None:
-    """
-    Test SystemPollerAsync propagates caller cancellation without converting it to a polling timeout.
-    """
     started = Event()
     cleaned_up = Event()
     monotonic_clock = MockMonotonicClock()
@@ -152,9 +136,6 @@ async def test_system_poller_async_poll_until_method_preserves_external_cancella
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_poll_until_method_preserves_condition_timeout_error() -> None:
-    """
-    Test SystemPollerAsync preserves a condition's TimeoutError without treating it as the poller's timeout.
-    """
     monotonic_clock = MockMonotonicClock()
     error = TimeoutError('upstream timed out')
 
@@ -173,9 +154,6 @@ async def test_system_poller_async_poll_until_method_preserves_condition_timeout
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_happy_path() -> None:
-    """
-    Test SystemPollerAsync is a PollerAsync with explicitly injected dependencies.
-    """
     monotonic_clock = MockMonotonicClock()
     poller = SystemPollerAsync(
         sleeper=MockSleeperAsync(monotonic_clock=monotonic_clock),
@@ -190,9 +168,6 @@ async def test_system_poller_async_happy_path() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_poll_until_method_evaluates_sync_condition_immediately_without_sleeping() -> None:
-    """
-    Test SystemPollerAsync evaluates a successful synchronous condition once without sleeping.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeperAsync(monotonic_clock=monotonic_clock)
     condition = Mock(return_value=True)
@@ -209,9 +184,6 @@ async def test_system_poller_async_poll_until_method_evaluates_sync_condition_im
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_poll_until_method_sleeps_until_sync_condition_returns_true() -> None:
-    """
-    Test SystemPollerAsync sleeps between false and true synchronous condition results.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeperAsync(monotonic_clock=monotonic_clock)
     condition = Mock(side_effect=(False, True))
@@ -229,9 +201,6 @@ async def test_system_poller_async_poll_until_method_sleeps_until_sync_condition
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_poll_until_method_sleeps_until_awaitable_condition_returns_true() -> None:
-    """
-    Test SystemPollerAsync awaits false and true condition results.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeperAsync(monotonic_clock=monotonic_clock)
     condition = AsyncMock(side_effect=(False, True))
@@ -249,9 +218,6 @@ async def test_system_poller_async_poll_until_method_sleeps_until_awaitable_cond
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_poll_until_method_caps_sleep_after_awaitable_condition_work() -> None:
-    """
-    Test SystemPollerAsync accounts for awaitable condition work when capping the next sleep.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeperAsync(monotonic_clock=monotonic_clock)
     condition_call_count = 0
@@ -280,9 +246,6 @@ async def test_system_poller_async_poll_until_method_caps_sleep_after_awaitable_
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_poll_until_method_rejects_sync_success_after_timeout() -> None:
-    """
-    Test SystemPollerAsync rejects a successful sync condition after the timeout.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeperAsync(monotonic_clock=monotonic_clock)
 
@@ -305,9 +268,6 @@ async def test_system_poller_async_poll_until_method_rejects_sync_success_after_
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_poll_until_method_rejects_async_success_after_timeout() -> None:
-    """
-    Test SystemPollerAsync rejects a successful async condition after the timeout.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeperAsync(monotonic_clock=monotonic_clock)
 
@@ -330,9 +290,6 @@ async def test_system_poller_async_poll_until_method_rejects_async_success_after
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_poll_until_method_accepts_true_condition_at_zero_timeout() -> None:
-    """
-    Test SystemPollerAsync lets an immediately true condition win at a zero timeout.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeperAsync(monotonic_clock=monotonic_clock)
     condition = AsyncMock(return_value=True)
@@ -349,9 +306,6 @@ async def test_system_poller_async_poll_until_method_accepts_true_condition_at_z
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_poll_until_method_rejects_false_condition_at_zero_timeout_without_sleeping() -> None:
-    """
-    Test SystemPollerAsync raises immediately for a false condition at a zero timeout.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeperAsync(monotonic_clock=monotonic_clock)
     condition = AsyncMock(return_value=False)
@@ -372,9 +326,6 @@ async def test_system_poller_async_poll_until_method_rejects_false_condition_at_
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_poll_until_method_does_not_sleep_again_after_timeout_expires() -> None:
-    """
-    Test SystemPollerAsync stops before an additional sleep after deadline expiry.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeperAsync(monotonic_clock=monotonic_clock)
     condition = AsyncMock(return_value=False)
@@ -396,9 +347,6 @@ async def test_system_poller_async_poll_until_method_does_not_sleep_again_after_
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_poll_until_method_propagates_condition_exception() -> None:
-    """
-    Test SystemPollerAsync propagates the original condition exception unchanged.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeperAsync(monotonic_clock=monotonic_clock)
     exception = RuntimeError('condition failed')
@@ -421,9 +369,6 @@ async def test_system_poller_async_poll_until_method_propagates_condition_except
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_poll_until_method_propagates_sleeper_exception() -> None:
-    """
-    Test SystemPollerAsync propagates the original sleeper exception unchanged.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = Mock(spec=SleeperAsync)
     exception = RuntimeError('sleep failed')
@@ -447,9 +392,6 @@ async def test_system_poller_async_poll_until_method_propagates_sleeper_exceptio
 
 @mark.unit_testing
 def test_system_poller_async_preserves_injected_sleeper() -> None:
-    """
-    Test SystemPollerAsync stores the injected sleeper directly.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeperAsync(monotonic_clock=monotonic_clock)
 
@@ -458,9 +400,6 @@ def test_system_poller_async_preserves_injected_sleeper() -> None:
 
 @mark.unit_testing
 def test_system_poller_async_preserves_injected_monotonic_clock() -> None:
-    """
-    Test SystemPollerAsync stores the injected monotonic clock directly.
-    """
     monotonic_clock = MockMonotonicClock()
 
     poller = SystemPollerAsync(
@@ -474,9 +413,6 @@ def test_system_poller_async_preserves_injected_monotonic_clock() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_condition_invalid_type() -> None:
-    """
-    Test SystemPollerAsync lets invocation raise naturally for a non-callable condition.
-    """
     condition = FloatMother.create()
 
     with assert_raises(
@@ -493,9 +429,6 @@ async def test_system_poller_async_condition_invalid_type() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_condition_invalid_return_type() -> None:
-    """
-    Test SystemPollerAsync poll_until requires an exact boolean condition result.
-    """
     condition_result = BooleanMother.invalid_type()
     condition = AsyncMock(return_value=condition_result)
 
@@ -513,9 +446,6 @@ async def test_system_poller_async_condition_invalid_return_type() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_timeout_seconds_invalid_type() -> None:
-    """
-    Test SystemPollerAsync rejects a timeout with an invalid primitive type.
-    """
     timeout_seconds = FloatMother.invalid_type()
 
     with assert_raises(
@@ -532,9 +462,6 @@ async def test_system_poller_async_timeout_seconds_invalid_type() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_timeout_seconds_negative_random_value() -> None:
-    """
-    Test SystemPollerAsync rejects a generated negative timeout.
-    """
     timeout_seconds = FloatMother.negative()
 
     with assert_raises(
@@ -551,9 +478,6 @@ async def test_system_poller_async_timeout_seconds_negative_random_value() -> No
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_timeout_seconds_negative_limit_value() -> None:
-    """
-    Test SystemPollerAsync rejects the explicit negative timeout boundary.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=escape('SystemPollerAsync timeout_seconds <<<-1.0>>> must be greater than or equal to zero.'),
@@ -568,9 +492,6 @@ async def test_system_poller_async_timeout_seconds_negative_limit_value() -> Non
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_timeout_seconds_positive_random_value() -> None:
-    """
-    Test SystemPollerAsync accepts a generated positive timeout.
-    """
     timeout_seconds = FloatMother.positive()
 
     monotonic_clock = MockMonotonicClock()
@@ -583,9 +504,6 @@ async def test_system_poller_async_timeout_seconds_positive_random_value() -> No
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_timeout_seconds_integer_value() -> None:
-    """
-    Test SystemPollerAsync accepts an integer timeout.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeperAsync(monotonic_clock=monotonic_clock)
 
@@ -603,9 +521,6 @@ async def test_system_poller_async_timeout_seconds_integer_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_timeout_seconds_positive_infinity_value() -> None:
-    """
-    Test SystemPollerAsync rejects a positive infinity timeout.
-    """
     timeout_seconds = float('inf')
 
     with assert_raises(
@@ -622,9 +537,6 @@ async def test_system_poller_async_timeout_seconds_positive_infinity_value() -> 
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_timeout_seconds_negative_infinity_value() -> None:
-    """
-    Test SystemPollerAsync rejects a negative infinity timeout.
-    """
     timeout_seconds = float('-inf')
 
     with assert_raises(
@@ -641,9 +553,6 @@ async def test_system_poller_async_timeout_seconds_negative_infinity_value() -> 
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_timeout_seconds_nan_value() -> None:
-    """
-    Test SystemPollerAsync rejects a not-a-number timeout.
-    """
     timeout_seconds = float('nan')
 
     with assert_raises(
@@ -660,9 +569,6 @@ async def test_system_poller_async_timeout_seconds_nan_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_interval_seconds_invalid_type() -> None:
-    """
-    Test SystemPollerAsync rejects an interval with an invalid primitive type.
-    """
     interval_seconds = FloatMother.invalid_type()
 
     with assert_raises(
@@ -683,9 +589,6 @@ async def test_system_poller_async_interval_seconds_invalid_type() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_interval_seconds_negative_random_value() -> None:
-    """
-    Test SystemPollerAsync rejects a generated negative interval.
-    """
     interval_seconds = FloatMother.negative()
 
     with assert_raises(
@@ -706,9 +609,6 @@ async def test_system_poller_async_interval_seconds_negative_random_value() -> N
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_interval_seconds_negative_limit_value() -> None:
-    """
-    Test SystemPollerAsync rejects the explicit negative interval boundary.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=escape('SystemPollerAsync interval_seconds <<<-1.0>>> must be greater than zero.'),
@@ -723,9 +623,6 @@ async def test_system_poller_async_interval_seconds_negative_limit_value() -> No
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_interval_seconds_zero_value() -> None:
-    """
-    Test SystemPollerAsync rejects a zero interval.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=escape('SystemPollerAsync interval_seconds <<<0>>> must be greater than zero.'),
@@ -740,9 +637,6 @@ async def test_system_poller_async_interval_seconds_zero_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_interval_seconds_positive_random_value() -> None:
-    """
-    Test SystemPollerAsync accepts a generated positive interval.
-    """
     interval_seconds = FloatMother.positive()
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeperAsync(monotonic_clock=monotonic_clock)
@@ -760,9 +654,6 @@ async def test_system_poller_async_interval_seconds_positive_random_value() -> N
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_interval_seconds_preserves_integer_value() -> None:
-    """
-    Test SystemPollerAsync preserves an integer interval when sleeping.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeperAsync(monotonic_clock=monotonic_clock)
     condition = AsyncMock(side_effect=(False, True))
@@ -780,9 +671,6 @@ async def test_system_poller_async_interval_seconds_preserves_integer_value() ->
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_interval_seconds_positive_infinity_value() -> None:
-    """
-    Test SystemPollerAsync rejects a positive infinity interval.
-    """
     interval_seconds = float('inf')
 
     with assert_raises(
@@ -803,9 +691,6 @@ async def test_system_poller_async_interval_seconds_positive_infinity_value() ->
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_interval_seconds_negative_infinity_value() -> None:
-    """
-    Test SystemPollerAsync rejects a negative infinity interval.
-    """
     interval_seconds = float('-inf')
 
     with assert_raises(
@@ -826,9 +711,6 @@ async def test_system_poller_async_interval_seconds_negative_infinity_value() ->
 @mark.unit_testing
 @mark.asyncio
 async def test_system_poller_async_interval_seconds_nan_value() -> None:
-    """
-    Test SystemPollerAsync rejects a not-a-number interval.
-    """
     interval_seconds = float('nan')
 
     with assert_raises(

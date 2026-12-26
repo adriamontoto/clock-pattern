@@ -1,7 +1,3 @@
-"""
-Test SystemDeadline deadline.
-"""
-
 import signal as signal_module
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -21,9 +17,6 @@ _SIGNAL_TIMEOUT_SUPPORTED = all(hasattr(signal_module, name) for name in ('SIGAL
 
 @contextmanager
 def _mock_signal_timeout() -> Iterator[tuple[Mock, Mock, Mock, Mock]]:
-    """
-    Mock the Unix signal slot used by SystemDeadline.
-    """
     with (
         patch('clock_pattern.deadlines.system_deadline._SIGNAL_TIMEOUT_SUPPORTED', True),
         patch.object(signal_module, 'SIGALRM', 14, create=True),
@@ -38,9 +31,6 @@ def _mock_signal_timeout() -> Iterator[tuple[Mock, Mock, Mock, Mock]]:
 
 @mark.unit_testing
 def test_system_deadline_happy_path() -> None:
-    """
-    Test SystemDeadline deadline happy path.
-    """
     monotonic_clock = MockMonotonicClock()
     deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
 
@@ -54,9 +44,6 @@ def test_system_deadline_happy_path() -> None:
 
 @mark.unit_testing
 def test_system_deadline_elapsed_seconds_property() -> None:
-    """
-    Test SystemDeadline elapsed_seconds property.
-    """
     monotonic_clock = MockMonotonicClock(current_seconds=10)
     deadline = SystemDeadline(seconds=2, monotonic_clock=monotonic_clock)
 
@@ -67,9 +54,6 @@ def test_system_deadline_elapsed_seconds_property() -> None:
 
 @mark.unit_testing
 def test_system_deadline_remaining_seconds_property_when_time_remains() -> None:
-    """
-    Test SystemDeadline remaining_seconds property when time remains.
-    """
     monotonic_clock = MockMonotonicClock()
     deadline = SystemDeadline(seconds=2, monotonic_clock=monotonic_clock)
 
@@ -80,9 +64,6 @@ def test_system_deadline_remaining_seconds_property_when_time_remains() -> None:
 
 @mark.unit_testing
 def test_system_deadline_remaining_seconds_property_when_deadline_expired() -> None:
-    """
-    Test SystemDeadline remaining_seconds property returns zero when deadline expired.
-    """
     monotonic_clock = MockMonotonicClock()
     deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
 
@@ -93,9 +74,6 @@ def test_system_deadline_remaining_seconds_property_when_deadline_expired() -> N
 
 @mark.unit_testing
 def test_system_deadline_expired_property_returns_true_when_elapsed_seconds_reaches_deadline() -> None:
-    """
-    Test SystemDeadline expired property returns true when elapsed seconds reaches deadline.
-    """
     monotonic_clock = MockMonotonicClock()
     deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
 
@@ -106,9 +84,6 @@ def test_system_deadline_expired_property_returns_true_when_elapsed_seconds_reac
 
 @mark.unit_testing
 def test_system_deadline_raise_if_expired_method_does_not_raise_before_deadline() -> None:
-    """
-    Test SystemDeadline raise_if_expired method returns before the deadline.
-    """
     deadline = SystemDeadline(seconds=1, monotonic_clock=MockMonotonicClock())
 
     assert deadline.raise_if_expired() is None
@@ -116,9 +91,6 @@ def test_system_deadline_raise_if_expired_method_does_not_raise_before_deadline(
 
 @mark.unit_testing
 def test_system_deadline_raise_if_expired_method_reports_measured_elapsed_seconds() -> None:
-    """
-    Test SystemDeadline raise_if_expired method reports measured elapsed seconds.
-    """
     monotonic_clock = MockMonotonicClock()
     deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
     monotonic_clock.advance(seconds=2)
@@ -134,9 +106,6 @@ def test_system_deadline_raise_if_expired_method_reports_measured_elapsed_second
 
 @mark.unit_testing
 def test_system_deadline_enter_method_returns_deadline() -> None:
-    """
-    Test SystemDeadline context manager enter method returns deadline.
-    """
     deadline = SystemDeadline(seconds=1, monotonic_clock=MockMonotonicClock())
 
     with _mock_signal_timeout() as (_, _, signal_mock, setitimer_mock), deadline as active_deadline:
@@ -148,9 +117,6 @@ def test_system_deadline_enter_method_returns_deadline() -> None:
 
 @mark.unit_testing
 def test_system_deadline_enter_method_raises_before_body_when_seconds_is_zero() -> None:
-    """
-    Test SystemDeadline context manager enter method raises before the body when seconds is zero.
-    """
     deadline = SystemDeadline(seconds=0, monotonic_clock=MockMonotonicClock())
 
     with (
@@ -168,9 +134,6 @@ def test_system_deadline_enter_method_raises_before_body_when_seconds_is_zero() 
 
 @mark.unit_testing
 def test_system_deadline_enter_method_raises_before_body_when_deadline_already_expired() -> None:
-    """
-    Test SystemDeadline context manager enter method raises before the body when deadline already expired.
-    """
     monotonic_clock = MockMonotonicClock()
     deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
     monotonic_clock.advance(seconds=1)
@@ -193,9 +156,6 @@ def test_system_deadline_enter_method_raises_before_body_when_deadline_already_e
 
 @mark.unit_testing
 def test_system_deadline_enter_method_raises_if_deadline_expires_during_signal_setup() -> None:
-    """
-    Test SystemDeadline context manager enter method raises if the deadline expires during signal setup.
-    """
     monotonic_clock = MockMonotonicClock()
     deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
 
@@ -216,9 +176,6 @@ def test_system_deadline_enter_method_raises_if_deadline_expires_during_signal_s
 
 @mark.unit_testing
 def test_system_deadline_exit_method_raises_if_successful_block_reaches_deadline() -> None:
-    """
-    Test SystemDeadline context manager exit method raises if a successful block reaches the deadline.
-    """
     monotonic_clock = MockMonotonicClock()
     deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
 
@@ -235,9 +192,6 @@ def test_system_deadline_exit_method_raises_if_successful_block_reaches_deadline
 
 @mark.unit_testing
 def test_system_deadline_exit_method_preserves_block_exception_after_deadline() -> None:
-    """
-    Test SystemDeadline context manager exit method preserves a block exception after the deadline.
-    """
     monotonic_clock = MockMonotonicClock()
     deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
 
@@ -249,9 +203,6 @@ def test_system_deadline_exit_method_preserves_block_exception_after_deadline() 
 @mark.unit_testing
 @mark.skipif(not _SIGNAL_TIMEOUT_SUPPORTED, reason='Unix signal timeout required')
 def test_system_deadline_context_interrupts_blocking_sleep() -> None:
-    """
-    Test SystemDeadline context manager interrupts a blocking sleep near the deadline.
-    """
     started_at = monotonic()
 
     with (
@@ -269,9 +220,6 @@ def test_system_deadline_context_interrupts_blocking_sleep() -> None:
 
 @mark.unit_testing
 def test_system_deadline_enter_method_rejects_unsupported_signal_timeouts() -> None:
-    """
-    Test SystemDeadline context manager rejects platforms without Unix signal timeouts.
-    """
     deadline = SystemDeadline(seconds=1, monotonic_clock=MockMonotonicClock())
 
     with (
@@ -290,9 +238,6 @@ def test_system_deadline_enter_method_rejects_unsupported_signal_timeouts() -> N
 
 @mark.unit_testing
 def test_system_deadline_enter_method_rejects_worker_thread() -> None:
-    """
-    Test SystemDeadline context manager rejects worker-thread entry.
-    """
     errors: list[BaseException] = []
 
     def _enter_deadline() -> None:
@@ -314,9 +259,6 @@ def test_system_deadline_enter_method_rejects_worker_thread() -> None:
 
 @mark.unit_testing
 def test_system_deadline_enter_method_rejects_existing_signal_handler() -> None:
-    """
-    Test SystemDeadline context manager rejects an existing SIGALRM handler.
-    """
     deadline = SystemDeadline(seconds=1, monotonic_clock=MockMonotonicClock())
 
     with (
@@ -336,9 +278,6 @@ def test_system_deadline_enter_method_rejects_existing_signal_handler() -> None:
 
 @mark.unit_testing
 def test_system_deadline_enter_method_rejects_existing_signal_timer() -> None:
-    """
-    Test SystemDeadline context manager rejects an existing real-time signal timer.
-    """
     deadline = SystemDeadline(seconds=1, monotonic_clock=MockMonotonicClock())
 
     with (
@@ -358,9 +297,6 @@ def test_system_deadline_enter_method_rejects_existing_signal_timer() -> None:
 
 @mark.unit_testing
 def test_system_deadline_enter_method_rejects_nested_deadlines() -> None:
-    """
-    Test SystemDeadline context manager rejects nested deadlines.
-    """
     outer_deadline = SystemDeadline(seconds=2, monotonic_clock=MockMonotonicClock())
     inner_deadline = SystemDeadline(seconds=1, monotonic_clock=MockMonotonicClock())
 
@@ -378,9 +314,6 @@ def test_system_deadline_enter_method_rejects_nested_deadlines() -> None:
 
 @mark.unit_testing
 def test_system_deadline_enter_method_rejects_repeated_entry() -> None:
-    """
-    Test SystemDeadline context manager rejects repeated entry.
-    """
     deadline = SystemDeadline(seconds=1, monotonic_clock=MockMonotonicClock())
 
     with _mock_signal_timeout(), deadline:
@@ -399,9 +332,6 @@ def test_system_deadline_enter_method_rejects_repeated_entry() -> None:
 
 @mark.unit_testing
 def test_system_deadline_enter_method_converts_signal_thread_error() -> None:
-    """
-    Test SystemDeadline context manager converts a signal main-interpreter error.
-    """
     deadline = SystemDeadline(seconds=1, monotonic_clock=MockMonotonicClock())
 
     with (
@@ -420,9 +350,6 @@ def test_system_deadline_enter_method_converts_signal_thread_error() -> None:
 
 @mark.unit_testing
 def test_system_deadline_enter_method_restores_handler_if_timer_setup_fails() -> None:
-    """
-    Test SystemDeadline context manager restores the signal handler if timer setup fails.
-    """
     deadline = SystemDeadline(seconds=1, monotonic_clock=MockMonotonicClock())
 
     with (
@@ -441,9 +368,6 @@ def test_system_deadline_enter_method_restores_handler_if_timer_setup_fails() ->
 
 @mark.unit_testing
 def test_system_deadline_exit_method_raises_timer_cleanup_error_after_successful_block() -> None:
-    """
-    Test SystemDeadline context manager raises a timer cleanup error after a successful block.
-    """
     deadline = SystemDeadline(seconds=1, monotonic_clock=MockMonotonicClock())
 
     with (
@@ -460,9 +384,6 @@ def test_system_deadline_exit_method_raises_timer_cleanup_error_after_successful
 
 @mark.unit_testing
 def test_system_deadline_exit_method_preserves_block_error_if_timer_cleanup_fails() -> None:
-    """
-    Test SystemDeadline context manager preserves a block error if timer cleanup fails.
-    """
     deadline = SystemDeadline(seconds=1, monotonic_clock=MockMonotonicClock())
 
     with (
@@ -481,9 +402,6 @@ def test_system_deadline_exit_method_preserves_block_error_if_timer_cleanup_fail
 
 @mark.unit_testing
 def test_system_deadline_exit_method_raises_handler_cleanup_error_after_successful_block() -> None:
-    """
-    Test SystemDeadline context manager raises a handler cleanup error after a successful block.
-    """
     deadline = SystemDeadline(seconds=1, monotonic_clock=MockMonotonicClock())
 
     with (
@@ -500,9 +418,6 @@ def test_system_deadline_exit_method_raises_handler_cleanup_error_after_successf
 
 @mark.unit_testing
 def test_system_deadline_seconds_invalid_type() -> None:
-    """
-    Test SystemDeadline raises TypeError if seconds has invalid type.
-    """
     with assert_raises(
         expected_exception=TypeError,
         match=r'SystemDeadline seconds <<<.*>>> must be an integer or float. Got <<<.*>>> type.',
@@ -512,9 +427,6 @@ def test_system_deadline_seconds_invalid_type() -> None:
 
 @mark.unit_testing
 def test_system_deadline_seconds_negative_random_value() -> None:
-    """
-    Test SystemDeadline raises ValueError if seconds is random negative.
-    """
     seconds = FloatMother.negative()
 
     with assert_raises(
@@ -526,9 +438,6 @@ def test_system_deadline_seconds_negative_random_value() -> None:
 
 @mark.unit_testing
 def test_system_deadline_seconds_negative_limit_value() -> None:
-    """
-    Test SystemDeadline raises ValueError if seconds is negative limit.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=r'SystemDeadline seconds <<<-1.0>>> must be greater than or equal to zero.',
@@ -538,9 +447,6 @@ def test_system_deadline_seconds_negative_limit_value() -> None:
 
 @mark.unit_testing
 def test_system_deadline_seconds_non_finite_value() -> None:
-    """
-    Test SystemDeadline raises ValueError if seconds is non-finite.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=r'SystemDeadline seconds <<<inf>>> must be finite and representable as a float.',
@@ -550,9 +456,6 @@ def test_system_deadline_seconds_non_finite_value() -> None:
 
 @mark.unit_testing
 def test_system_deadline_seconds_zero_value() -> None:
-    """
-    Test SystemDeadline accepts zero seconds.
-    """
     deadline = SystemDeadline(seconds=0, monotonic_clock=MockMonotonicClock())
 
     assert deadline.expired is True
@@ -560,9 +463,6 @@ def test_system_deadline_seconds_zero_value() -> None:
 
 @mark.unit_testing
 def test_system_deadline_seconds_positive_random_value() -> None:
-    """
-    Test SystemDeadline accepts random positive seconds.
-    """
     seconds = FloatMother.positive()
     deadline = SystemDeadline(seconds=seconds, monotonic_clock=MockMonotonicClock())
 

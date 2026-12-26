@@ -1,7 +1,3 @@
-"""
-Test SystemMonotonicClock monotonic clock.
-"""
-
 from pytest import mark
 
 from clock_pattern.monotonic_clocks import SystemMonotonicClock
@@ -9,9 +5,6 @@ from clock_pattern.monotonic_clocks import SystemMonotonicClock
 
 @mark.unit_testing
 def test_system_monotonic_clock_happy_path() -> None:
-    """
-    Test SystemMonotonicClock monotonic clock happy path.
-    """
     current_seconds = SystemMonotonicClock().current_seconds()
 
     assert type(current_seconds) is float
@@ -19,9 +12,6 @@ def test_system_monotonic_clock_happy_path() -> None:
 
 @mark.unit_testing
 def test_system_monotonic_clock_current_seconds_method_returns_monotonic_seconds() -> None:
-    """
-    Test SystemMonotonicClock current_seconds method returns monotonic seconds.
-    """
     monotonic_clock = SystemMonotonicClock()
 
     first_current_seconds = monotonic_clock.current_seconds()

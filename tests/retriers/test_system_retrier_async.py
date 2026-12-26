@@ -1,7 +1,3 @@
-"""
-Test the asynchronous system retrier.
-"""
-
 from asyncio import CancelledError
 from math import inf, nan
 from re import escape
@@ -15,24 +11,13 @@ from clock_pattern.sleepers.testing import MockSleeperAsync
 
 
 class _FalseyMockSleeperAsync(MockSleeperAsync):
-    """
-    Represent a valid injected async sleeper whose truth value is false.
-    """
-
     def __bool__(self) -> bool:
-        """
-        Return false so constructor fallback behavior can be tested.
-        """
         return False
 
 
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_happy_path_returns_falsey_value() -> None:
-    """
-    Test SystemRetrierAsync implements RetrierAsync and returns a successful falsey value.
-    """
-
     async def operation() -> int:
         return 0
 
@@ -45,9 +30,6 @@ async def test_system_retrier_async_happy_path_returns_falsey_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_retries_until_operation_succeeds() -> None:
-    """
-    Test SystemRetrierAsync retries a configured exception until the operation succeeds.
-    """
     operation_calls = 0
     sleeper = MockSleeperAsync(monotonic_clock=MockMonotonicClock())
 
@@ -75,9 +57,6 @@ async def test_system_retrier_async_retries_until_operation_succeeds() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_raises_last_retryable_exception_when_attempts_are_exhausted() -> None:
-    """
-    Test SystemRetrierAsync re-raises the final retryable exception after all attempts.
-    """
     operation_calls = 0
     sleeper = MockSleeperAsync(monotonic_clock=MockMonotonicClock())
 
@@ -101,9 +80,6 @@ async def test_system_retrier_async_raises_last_retryable_exception_when_attempt
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_raises_non_retryable_exception_without_retrying() -> None:
-    """
-    Test SystemRetrierAsync propagates a non-retryable exception immediately.
-    """
     operation_calls = 0
     sleeper = MockSleeperAsync(monotonic_clock=MockMonotonicClock())
 
@@ -127,9 +103,6 @@ async def test_system_retrier_async_raises_non_retryable_exception_without_retry
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_does_not_retry_cancellation() -> None:
-    """
-    Test SystemRetrierAsync propagates asynchronous cancellation immediately.
-    """
     operation_calls = 0
     sleeper = MockSleeperAsync(monotonic_clock=MockMonotonicClock())
 
@@ -148,9 +121,6 @@ async def test_system_retrier_async_does_not_retry_cancellation() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_does_not_sleep_when_delay_is_zero() -> None:
-    """
-    Test SystemRetrierAsync retries without sleeping when delay_seconds is zero.
-    """
     operation_calls = 0
     sleeper = MockSleeperAsync(monotonic_clock=MockMonotonicClock())
 
@@ -172,9 +142,6 @@ async def test_system_retrier_async_does_not_sleep_when_delay_is_zero() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_applies_backoff_between_attempts() -> None:
-    """
-    Test SystemRetrierAsync multiplies the delay after each failed attempt.
-    """
     operation_calls = 0
     sleeper = MockSleeperAsync(monotonic_clock=MockMonotonicClock())
 
@@ -201,9 +168,6 @@ async def test_system_retrier_async_applies_backoff_between_attempts() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_applies_full_jitter_with_current_delay_bounds() -> None:
-    """
-    Test SystemRetrierAsync calls the injected jitter function with each current delay.
-    """
     operation_calls = 0
     random_uniform_calls: list[tuple[float, float]] = []
     sleeper = MockSleeperAsync(monotonic_clock=MockMonotonicClock())
@@ -237,9 +201,6 @@ async def test_system_retrier_async_applies_full_jitter_with_current_delay_bound
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_preserves_falsey_injected_sleeper() -> None:
-    """
-    Test SystemRetrierAsync uses a valid injected sleeper even when it is falsey.
-    """
     operation_calls = 0
     sleeper = _FalseyMockSleeperAsync(monotonic_clock=MockMonotonicClock())
 
@@ -261,9 +222,6 @@ async def test_system_retrier_async_preserves_falsey_injected_sleeper() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_attempts_invalid_type() -> None:
-    """
-    Test SystemRetrierAsync rejects a non-integer attempt count.
-    """
     attempts = IntegerMother.invalid_type()
 
     async def operation() -> str:
@@ -282,9 +240,6 @@ async def test_system_retrier_async_attempts_invalid_type() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_attempts_negative_random_value() -> None:
-    """
-    Test SystemRetrierAsync rejects a generated negative attempt count.
-    """
     attempts = IntegerMother.negative()
 
     async def operation() -> str:
@@ -303,10 +258,6 @@ async def test_system_retrier_async_attempts_negative_random_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_attempts_zero_value() -> None:
-    """
-    Test SystemRetrierAsync rejects zero attempts.
-    """
-
     async def operation() -> str:
         return 'done'
 
@@ -323,9 +274,6 @@ async def test_system_retrier_async_attempts_zero_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_attempts_positive_random_value() -> None:
-    """
-    Test SystemRetrierAsync accepts a generated positive attempt count.
-    """
     attempts = IntegerMother.positive()
 
     async def operation() -> str:
@@ -339,9 +287,6 @@ async def test_system_retrier_async_attempts_positive_random_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_delay_seconds_invalid_type() -> None:
-    """
-    Test SystemRetrierAsync rejects a non-numeric delay.
-    """
     delay_seconds = FloatMother.invalid_type()
 
     async def operation() -> str:
@@ -361,9 +306,6 @@ async def test_system_retrier_async_delay_seconds_invalid_type() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_delay_seconds_negative_random_value() -> None:
-    """
-    Test SystemRetrierAsync rejects a generated negative delay.
-    """
     delay_seconds = FloatMother.negative()
 
     async def operation() -> str:
@@ -383,10 +325,6 @@ async def test_system_retrier_async_delay_seconds_negative_random_value() -> Non
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_delay_seconds_non_finite_value() -> None:
-    """
-    Test SystemRetrierAsync rejects a non-finite delay.
-    """
-
     async def operation() -> str:
         return 'done'
 
@@ -404,9 +342,6 @@ async def test_system_retrier_async_delay_seconds_non_finite_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_delay_seconds_positive_random_value() -> None:
-    """
-    Test SystemRetrierAsync accepts a generated positive delay.
-    """
     delay_seconds = FloatMother.positive()
 
     async def operation() -> str:
@@ -420,9 +355,6 @@ async def test_system_retrier_async_delay_seconds_positive_random_value() -> Non
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_backoff_invalid_type() -> None:
-    """
-    Test SystemRetrierAsync rejects a non-numeric backoff.
-    """
     backoff = FloatMother.invalid_type()
 
     async def operation() -> str:
@@ -442,9 +374,6 @@ async def test_system_retrier_async_backoff_invalid_type() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_backoff_negative_random_value() -> None:
-    """
-    Test SystemRetrierAsync rejects a generated negative backoff.
-    """
     backoff = FloatMother.negative()
 
     async def operation() -> str:
@@ -464,10 +393,6 @@ async def test_system_retrier_async_backoff_negative_random_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_backoff_zero_value() -> None:
-    """
-    Test SystemRetrierAsync rejects zero backoff.
-    """
-
     async def operation() -> str:
         return 'done'
 
@@ -485,10 +410,6 @@ async def test_system_retrier_async_backoff_zero_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_backoff_non_finite_value() -> None:
-    """
-    Test SystemRetrierAsync rejects a non-finite backoff.
-    """
-
     async def operation() -> str:
         return 'done'
 
@@ -506,9 +427,6 @@ async def test_system_retrier_async_backoff_non_finite_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_backoff_positive_random_value() -> None:
-    """
-    Test SystemRetrierAsync accepts a generated positive backoff.
-    """
     backoff = FloatMother.positive()
 
     async def operation() -> str:
@@ -522,9 +440,6 @@ async def test_system_retrier_async_backoff_positive_random_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_jitter_invalid_type() -> None:
-    """
-    Test SystemRetrierAsync rejects a non-boolean jitter flag.
-    """
     jitter = BooleanMother.invalid_type()
 
     async def operation() -> str:
@@ -544,10 +459,6 @@ async def test_system_retrier_async_jitter_invalid_type() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_retry_on_tuple_value() -> None:
-    """
-    Test SystemRetrierAsync accepts a non-empty tuple of Exception types.
-    """
-
     async def operation() -> str:
         return 'done'
 
@@ -563,9 +474,6 @@ async def test_system_retrier_async_retry_on_tuple_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_caps_backoff_at_max_delay_seconds() -> None:
-    """
-    Test SystemRetrierAsync caps increasing backoff at the maximum delay.
-    """
     sleeper = MockSleeperAsync(monotonic_clock=MockMonotonicClock())
 
     async def operation() -> None:
@@ -590,9 +498,6 @@ async def test_system_retrier_async_caps_backoff_at_max_delay_seconds() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_caps_initial_delay_at_max_delay_seconds() -> None:
-    """
-    Test SystemRetrierAsync caps an initial delay above the maximum.
-    """
     sleeper = MockSleeperAsync(monotonic_clock=MockMonotonicClock())
 
     async def operation() -> None:
@@ -617,9 +522,6 @@ async def test_system_retrier_async_caps_initial_delay_at_max_delay_seconds() ->
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_max_delay_seconds_zero_value() -> None:
-    """
-    Test SystemRetrierAsync does not sleep when the maximum delay is zero.
-    """
     sleeper = MockSleeperAsync(monotonic_clock=MockMonotonicClock())
 
     async def operation() -> None:
@@ -644,9 +546,6 @@ async def test_system_retrier_async_max_delay_seconds_zero_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_decreases_backoff_from_capped_delay() -> None:
-    """
-    Test SystemRetrierAsync decreases backoff from the capped initial delay.
-    """
     sleeper = MockSleeperAsync(monotonic_clock=MockMonotonicClock())
 
     async def operation() -> None:
@@ -671,9 +570,6 @@ async def test_system_retrier_async_decreases_backoff_from_capped_delay() -> Non
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_caps_overflowing_backoff() -> None:
-    """
-    Test SystemRetrierAsync caps backoff even when multiplication overflows.
-    """
     sleeper = MockSleeperAsync(monotonic_clock=MockMonotonicClock())
 
     async def operation() -> None:
@@ -698,9 +594,6 @@ async def test_system_retrier_async_caps_overflowing_backoff() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_caps_before_jitter() -> None:
-    """
-    Test SystemRetrierAsync jitter receives capped bounds and does not change the following backoff calculation.
-    """
     sleeper = MockSleeperAsync(monotonic_clock=MockMonotonicClock())
     bounds: list[tuple[float, float]] = []
 
@@ -730,9 +623,6 @@ async def test_system_retrier_async_caps_before_jitter() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_max_delay_seconds_invalid_type() -> None:
-    """
-    Test SystemRetrierAsync rejects invalid type before invoking the operation.
-    """
     max_delay_seconds = FloatMother.invalid_type()
 
     async def operation() -> None:
@@ -752,9 +642,6 @@ async def test_system_retrier_async_max_delay_seconds_invalid_type() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_max_delay_seconds_negative_random_value() -> None:
-    """
-    Test SystemRetrierAsync rejects negative random value before invoking the operation.
-    """
     max_delay_seconds = FloatMother.negative()
 
     async def operation() -> None:
@@ -774,9 +661,6 @@ async def test_system_retrier_async_max_delay_seconds_negative_random_value() ->
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_max_delay_seconds_positive_infinity_value() -> None:
-    """
-    Test SystemRetrierAsync rejects positive infinity before invoking the operation.
-    """
     max_delay_seconds = inf
 
     async def operation() -> None:
@@ -796,9 +680,6 @@ async def test_system_retrier_async_max_delay_seconds_positive_infinity_value() 
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_max_delay_seconds_negative_infinity_value() -> None:
-    """
-    Test SystemRetrierAsync rejects negative infinity before invoking the operation.
-    """
     max_delay_seconds = -inf
 
     async def operation() -> None:
@@ -818,9 +699,6 @@ async def test_system_retrier_async_max_delay_seconds_negative_infinity_value() 
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_max_delay_seconds_nan_value() -> None:
-    """
-    Test SystemRetrierAsync rejects nan before invoking the operation.
-    """
     max_delay_seconds = nan
 
     async def operation() -> None:
@@ -840,9 +718,6 @@ async def test_system_retrier_async_max_delay_seconds_nan_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_retrier_async_max_delay_seconds_positive_random_value() -> None:
-    """
-    Test SystemRetrierAsync accepts a generated positive delay cap.
-    """
     max_delay_seconds = FloatMother.positive()
 
     async def operation() -> str:

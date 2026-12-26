@@ -1,7 +1,3 @@
-"""
-Test the synchronous system retrier.
-"""
-
 from math import inf, nan
 from re import escape
 
@@ -14,22 +10,12 @@ from clock_pattern.sleepers.testing import MockSleeper
 
 
 class _FalseyMockSleeper(MockSleeper):
-    """
-    Represent a valid injected sleeper whose truth value is false.
-    """
-
     def __bool__(self) -> bool:
-        """
-        Return false so constructor fallback behavior can be tested.
-        """
         return False
 
 
 @mark.unit_testing
 def test_system_retrier_happy_path_returns_falsey_value() -> None:
-    """
-    Test SystemRetrier implements Retrier and returns a successful falsey value.
-    """
     retrier = SystemRetrier(sleeper=MockSleeper(monotonic_clock=MockMonotonicClock()))
 
     assert isinstance(retrier, Retrier)
@@ -38,9 +24,6 @@ def test_system_retrier_happy_path_returns_falsey_value() -> None:
 
 @mark.unit_testing
 def test_system_retrier_retries_until_operation_succeeds() -> None:
-    """
-    Test SystemRetrier retries a configured exception until the operation succeeds.
-    """
     operation_calls = 0
     sleeper = MockSleeper(monotonic_clock=MockMonotonicClock())
 
@@ -67,9 +50,6 @@ def test_system_retrier_retries_until_operation_succeeds() -> None:
 
 @mark.unit_testing
 def test_system_retrier_raises_last_retryable_exception_when_attempts_are_exhausted() -> None:
-    """
-    Test SystemRetrier re-raises the final retryable exception after all attempts.
-    """
     operation_calls = 0
     sleeper = MockSleeper(monotonic_clock=MockMonotonicClock())
 
@@ -92,9 +72,6 @@ def test_system_retrier_raises_last_retryable_exception_when_attempts_are_exhaus
 
 @mark.unit_testing
 def test_system_retrier_raises_non_retryable_exception_without_retrying() -> None:
-    """
-    Test SystemRetrier propagates a non-retryable exception immediately.
-    """
     operation_calls = 0
     sleeper = MockSleeper(monotonic_clock=MockMonotonicClock())
 
@@ -117,9 +94,6 @@ def test_system_retrier_raises_non_retryable_exception_without_retrying() -> Non
 
 @mark.unit_testing
 def test_system_retrier_does_not_retry_control_flow_exception() -> None:
-    """
-    Test SystemRetrier propagates a control-flow exception immediately.
-    """
     operation_calls = 0
     sleeper = MockSleeper(monotonic_clock=MockMonotonicClock())
 
@@ -137,9 +111,6 @@ def test_system_retrier_does_not_retry_control_flow_exception() -> None:
 
 @mark.unit_testing
 def test_system_retrier_does_not_sleep_when_delay_is_zero() -> None:
-    """
-    Test SystemRetrier retries without sleeping when delay_seconds is zero.
-    """
     operation_calls = 0
     sleeper = MockSleeper(monotonic_clock=MockMonotonicClock())
 
@@ -158,9 +129,6 @@ def test_system_retrier_does_not_sleep_when_delay_is_zero() -> None:
 
 @mark.unit_testing
 def test_system_retrier_applies_backoff_between_attempts() -> None:
-    """
-    Test SystemRetrier multiplies the delay after each failed attempt.
-    """
     operation_calls = 0
     sleeper = MockSleeper(monotonic_clock=MockMonotonicClock())
 
@@ -186,9 +154,6 @@ def test_system_retrier_applies_backoff_between_attempts() -> None:
 
 @mark.unit_testing
 def test_system_retrier_applies_full_jitter_with_current_delay_bounds() -> None:
-    """
-    Test SystemRetrier calls the injected jitter function with each current delay.
-    """
     operation_calls = 0
     random_uniform_calls: list[tuple[float, float]] = []
     sleeper = MockSleeper(monotonic_clock=MockMonotonicClock())
@@ -221,9 +186,6 @@ def test_system_retrier_applies_full_jitter_with_current_delay_bounds() -> None:
 
 @mark.unit_testing
 def test_system_retrier_preserves_falsey_injected_sleeper() -> None:
-    """
-    Test SystemRetrier uses a valid injected sleeper even when it is falsey.
-    """
     operation_calls = 0
     sleeper = _FalseyMockSleeper(monotonic_clock=MockMonotonicClock())
 
@@ -242,9 +204,6 @@ def test_system_retrier_preserves_falsey_injected_sleeper() -> None:
 
 @mark.unit_testing
 def test_system_retrier_attempts_invalid_type() -> None:
-    """
-    Test SystemRetrier rejects a non-integer attempt count.
-    """
     attempts = IntegerMother.invalid_type()
 
     with assert_raises(
@@ -259,9 +218,6 @@ def test_system_retrier_attempts_invalid_type() -> None:
 
 @mark.unit_testing
 def test_system_retrier_attempts_negative_random_value() -> None:
-    """
-    Test SystemRetrier rejects a generated negative attempt count.
-    """
     attempts = IntegerMother.negative()
 
     with assert_raises(
@@ -276,9 +232,6 @@ def test_system_retrier_attempts_negative_random_value() -> None:
 
 @mark.unit_testing
 def test_system_retrier_attempts_zero_value() -> None:
-    """
-    Test SystemRetrier rejects zero attempts.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=escape('SystemRetrier attempts <<<0>>> must be a positive integer.'),
@@ -291,9 +244,6 @@ def test_system_retrier_attempts_zero_value() -> None:
 
 @mark.unit_testing
 def test_system_retrier_attempts_positive_random_value() -> None:
-    """
-    Test SystemRetrier accepts a generated positive attempt count.
-    """
     attempts = IntegerMother.positive()
 
     retrier = SystemRetrier(sleeper=MockSleeper(monotonic_clock=MockMonotonicClock()))
@@ -303,9 +253,6 @@ def test_system_retrier_attempts_positive_random_value() -> None:
 
 @mark.unit_testing
 def test_system_retrier_delay_seconds_invalid_type() -> None:
-    """
-    Test SystemRetrier rejects a non-numeric delay.
-    """
     delay_seconds = FloatMother.invalid_type()
 
     with assert_raises(
@@ -321,9 +268,6 @@ def test_system_retrier_delay_seconds_invalid_type() -> None:
 
 @mark.unit_testing
 def test_system_retrier_delay_seconds_negative_random_value() -> None:
-    """
-    Test SystemRetrier rejects a generated negative delay.
-    """
     delay_seconds = FloatMother.negative()
 
     with assert_raises(
@@ -339,9 +283,6 @@ def test_system_retrier_delay_seconds_negative_random_value() -> None:
 
 @mark.unit_testing
 def test_system_retrier_delay_seconds_non_finite_value() -> None:
-    """
-    Test SystemRetrier rejects a non-finite delay.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=escape('SystemRetrier delay_seconds <<<inf>>> must be finite and representable as a float.'),
@@ -355,9 +296,6 @@ def test_system_retrier_delay_seconds_non_finite_value() -> None:
 
 @mark.unit_testing
 def test_system_retrier_delay_seconds_positive_random_value() -> None:
-    """
-    Test SystemRetrier accepts a generated positive delay.
-    """
     delay_seconds = FloatMother.positive()
 
     retrier = SystemRetrier(sleeper=MockSleeper(monotonic_clock=MockMonotonicClock()))
@@ -367,9 +305,6 @@ def test_system_retrier_delay_seconds_positive_random_value() -> None:
 
 @mark.unit_testing
 def test_system_retrier_backoff_invalid_type() -> None:
-    """
-    Test SystemRetrier rejects a non-numeric backoff.
-    """
     backoff = FloatMother.invalid_type()
 
     with assert_raises(
@@ -385,9 +320,6 @@ def test_system_retrier_backoff_invalid_type() -> None:
 
 @mark.unit_testing
 def test_system_retrier_backoff_negative_random_value() -> None:
-    """
-    Test SystemRetrier rejects a generated negative backoff.
-    """
     backoff = FloatMother.negative()
 
     with assert_raises(
@@ -403,9 +335,6 @@ def test_system_retrier_backoff_negative_random_value() -> None:
 
 @mark.unit_testing
 def test_system_retrier_backoff_zero_value() -> None:
-    """
-    Test SystemRetrier rejects zero backoff.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=escape('SystemRetrier backoff <<<0>>> must be greater than zero.'),
@@ -419,9 +348,6 @@ def test_system_retrier_backoff_zero_value() -> None:
 
 @mark.unit_testing
 def test_system_retrier_backoff_non_finite_value() -> None:
-    """
-    Test SystemRetrier rejects a non-finite backoff.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=escape('SystemRetrier backoff <<<nan>>> must be finite and representable as a float.'),
@@ -435,9 +361,6 @@ def test_system_retrier_backoff_non_finite_value() -> None:
 
 @mark.unit_testing
 def test_system_retrier_backoff_positive_random_value() -> None:
-    """
-    Test SystemRetrier accepts a generated positive backoff.
-    """
     backoff = FloatMother.positive()
 
     retrier = SystemRetrier(sleeper=MockSleeper(monotonic_clock=MockMonotonicClock()))
@@ -447,9 +370,6 @@ def test_system_retrier_backoff_positive_random_value() -> None:
 
 @mark.unit_testing
 def test_system_retrier_jitter_invalid_type() -> None:
-    """
-    Test SystemRetrier rejects a non-boolean jitter flag.
-    """
     jitter = BooleanMother.invalid_type()
 
     with assert_raises(
@@ -465,9 +385,6 @@ def test_system_retrier_jitter_invalid_type() -> None:
 
 @mark.unit_testing
 def test_system_retrier_retry_on_tuple_value() -> None:
-    """
-    Test SystemRetrier accepts a non-empty tuple of Exception types.
-    """
     result = SystemRetrier(sleeper=MockSleeper(monotonic_clock=MockMonotonicClock())).retry(
         operation=lambda: 'done',
         attempts=1,
@@ -479,9 +396,6 @@ def test_system_retrier_retry_on_tuple_value() -> None:
 
 @mark.unit_testing
 def test_system_retrier_caps_backoff_at_max_delay_seconds() -> None:
-    """
-    Test SystemRetrier caps increasing backoff at the maximum delay.
-    """
     sleeper = MockSleeper(monotonic_clock=MockMonotonicClock())
 
     def operation() -> None:
@@ -505,9 +419,6 @@ def test_system_retrier_caps_backoff_at_max_delay_seconds() -> None:
 
 @mark.unit_testing
 def test_system_retrier_caps_initial_delay_at_max_delay_seconds() -> None:
-    """
-    Test SystemRetrier caps an initial delay above the maximum.
-    """
     sleeper = MockSleeper(monotonic_clock=MockMonotonicClock())
 
     def operation() -> None:
@@ -531,9 +442,6 @@ def test_system_retrier_caps_initial_delay_at_max_delay_seconds() -> None:
 
 @mark.unit_testing
 def test_system_retrier_max_delay_seconds_zero_value() -> None:
-    """
-    Test SystemRetrier does not sleep when the maximum delay is zero.
-    """
     sleeper = MockSleeper(monotonic_clock=MockMonotonicClock())
 
     def operation() -> None:
@@ -557,9 +465,6 @@ def test_system_retrier_max_delay_seconds_zero_value() -> None:
 
 @mark.unit_testing
 def test_system_retrier_decreases_backoff_from_capped_delay() -> None:
-    """
-    Test SystemRetrier decreases backoff from the capped initial delay.
-    """
     sleeper = MockSleeper(monotonic_clock=MockMonotonicClock())
 
     def operation() -> None:
@@ -583,9 +488,6 @@ def test_system_retrier_decreases_backoff_from_capped_delay() -> None:
 
 @mark.unit_testing
 def test_system_retrier_caps_overflowing_backoff() -> None:
-    """
-    Test SystemRetrier caps backoff even when multiplication overflows.
-    """
     sleeper = MockSleeper(monotonic_clock=MockMonotonicClock())
 
     def operation() -> None:
@@ -609,9 +511,6 @@ def test_system_retrier_caps_overflowing_backoff() -> None:
 
 @mark.unit_testing
 def test_system_retrier_caps_before_jitter() -> None:
-    """
-    Test SystemRetrier jitter receives capped bounds and does not change the following backoff calculation.
-    """
     sleeper = MockSleeper(monotonic_clock=MockMonotonicClock())
     bounds: list[tuple[float, float]] = []
 
@@ -640,9 +539,6 @@ def test_system_retrier_caps_before_jitter() -> None:
 
 @mark.unit_testing
 def test_system_retrier_max_delay_seconds_invalid_type() -> None:
-    """
-    Test SystemRetrier rejects invalid type before invoking the operation.
-    """
     max_delay_seconds = FloatMother.invalid_type()
 
     def operation() -> None:
@@ -661,9 +557,6 @@ def test_system_retrier_max_delay_seconds_invalid_type() -> None:
 
 @mark.unit_testing
 def test_system_retrier_max_delay_seconds_negative_random_value() -> None:
-    """
-    Test SystemRetrier rejects negative random value before invoking the operation.
-    """
     max_delay_seconds = FloatMother.negative()
 
     def operation() -> None:
@@ -682,9 +575,6 @@ def test_system_retrier_max_delay_seconds_negative_random_value() -> None:
 
 @mark.unit_testing
 def test_system_retrier_max_delay_seconds_positive_infinity_value() -> None:
-    """
-    Test SystemRetrier rejects positive infinity before invoking the operation.
-    """
     max_delay_seconds = inf
 
     def operation() -> None:
@@ -703,9 +593,6 @@ def test_system_retrier_max_delay_seconds_positive_infinity_value() -> None:
 
 @mark.unit_testing
 def test_system_retrier_max_delay_seconds_negative_infinity_value() -> None:
-    """
-    Test SystemRetrier rejects negative infinity before invoking the operation.
-    """
     max_delay_seconds = -inf
 
     def operation() -> None:
@@ -726,9 +613,6 @@ def test_system_retrier_max_delay_seconds_negative_infinity_value() -> None:
 
 @mark.unit_testing
 def test_system_retrier_max_delay_seconds_nan_value() -> None:
-    """
-    Test SystemRetrier rejects nan before invoking the operation.
-    """
     max_delay_seconds = nan
 
     def operation() -> None:
@@ -747,9 +631,6 @@ def test_system_retrier_max_delay_seconds_nan_value() -> None:
 
 @mark.unit_testing
 def test_system_retrier_max_delay_seconds_positive_random_value() -> None:
-    """
-    Test SystemRetrier accepts a generated positive delay cap.
-    """
     max_delay_seconds = FloatMother.positive()
 
     def operation() -> str:

@@ -1,7 +1,3 @@
-"""
-Test FixedClock clock.
-"""
-
 from datetime import UTC, date, datetime, timedelta
 from re import escape
 from zoneinfo import ZoneInfo
@@ -14,9 +10,6 @@ from clock_pattern.clocks.testing import FixedClock
 
 @mark.unit_testing
 def test_fixed_clock_happy_path() -> None:
-    """
-    Test FixedClock clock happy path.
-    """
     datetime_value = DatetimeMother.create()
     now = FixedClock(instant=datetime_value).now()
 
@@ -26,9 +19,6 @@ def test_fixed_clock_happy_path() -> None:
 
 @mark.unit_testing
 def test_fixed_clock_instant_without_timezone() -> None:
-    """
-    Test FixedClock clock instant without timezone.
-    """
     datetime_value = DatetimeMother.create().replace(tzinfo=None)
     now = FixedClock(instant=datetime_value).now()
 
@@ -38,9 +28,6 @@ def test_fixed_clock_instant_without_timezone() -> None:
 
 @mark.unit_testing
 def test_fixed_clock_invalid_instant_type() -> None:
-    """
-    Test FixedClock clock raises TypeError if instant is not a datetime.
-    """
     instant = DatetimeMother.invalid_type()
 
     with assert_raises(
@@ -52,9 +39,6 @@ def test_fixed_clock_invalid_instant_type() -> None:
 
 @mark.unit_testing
 def test_fixed_clock_today_happy_path() -> None:
-    """
-    Test FixedClock clock today happy path.
-    """
     datetime_value = DatetimeMother.create()
     today = FixedClock(instant=datetime_value).today()
 
@@ -64,9 +48,6 @@ def test_fixed_clock_today_happy_path() -> None:
 
 @mark.unit_testing
 def test_fixed_clock_set_method_happy_path() -> None:
-    """
-    Test FixedClock set method returns the configured datetime and its date.
-    """
     clock = FixedClock(instant=DatetimeMother.create())
     instant = DatetimeMother.create()
 
@@ -78,9 +59,6 @@ def test_fixed_clock_set_method_happy_path() -> None:
 
 @mark.unit_testing
 def test_fixed_clock_set_method_moves_backward() -> None:
-    """
-    Test FixedClock set method moves backward and keeps the datetime and date consistent.
-    """
     instant = DatetimeMother.create()
     clock = FixedClock(instant=instant)
 
@@ -92,9 +70,6 @@ def test_fixed_clock_set_method_moves_backward() -> None:
 
 @mark.unit_testing
 def test_fixed_clock_set_method_instant_without_timezone() -> None:
-    """
-    Test FixedClock set method normalizes a naive datetime to UTC.
-    """
     clock = FixedClock(instant=DatetimeMother.create())
     instant = DatetimeMother.create().replace(tzinfo=None)
 
@@ -106,9 +81,6 @@ def test_fixed_clock_set_method_instant_without_timezone() -> None:
 
 @mark.unit_testing
 def test_fixed_clock_set_method_instant_invalid_type() -> None:
-    """
-    Test FixedClock set method rejects an invalid type without changing the instant.
-    """
     instant = DatetimeMother.create()
     clock = FixedClock(instant=instant)
     invalid_instant = DatetimeMother.invalid_type()
@@ -124,9 +96,6 @@ def test_fixed_clock_set_method_instant_invalid_type() -> None:
 
 @mark.unit_testing
 def test_fixed_clock_advance_method_crosses_midnight() -> None:
-    """
-    Test FixedClock advance method updates both the datetime and date across midnight.
-    """
     instant = datetime(2025, 12, 31, 23, 59, tzinfo=UTC)
     clock = FixedClock(instant=instant)
 
@@ -138,9 +107,6 @@ def test_fixed_clock_advance_method_crosses_midnight() -> None:
 
 @mark.unit_testing
 def test_fixed_clock_advance_method_stays_fixed_between_reads() -> None:
-    """
-    Test FixedClock advance method leaves time fixed until another explicit adjustment.
-    """
     instant = DatetimeMother.create()
     clock = FixedClock(instant=instant)
 
@@ -154,9 +120,6 @@ def test_fixed_clock_advance_method_stays_fixed_between_reads() -> None:
 
 @mark.unit_testing
 def test_fixed_clock_advance_method_crosses_spring_daylight_saving_gap() -> None:
-    """
-    Test FixedClock advance method skips the spring gap while advancing by one elapsed hour.
-    """
     instant = datetime(2025, 3, 30, 1, 30, tzinfo=ZoneInfo('Europe/Madrid'))
     clock = FixedClock(instant=instant)
 
@@ -170,9 +133,6 @@ def test_fixed_clock_advance_method_crosses_spring_daylight_saving_gap() -> None
 
 @mark.unit_testing
 def test_fixed_clock_advance_method_crosses_autumn_daylight_saving_fold() -> None:
-    """
-    Test FixedClock advance method reaches the repeated autumn hour after one elapsed hour.
-    """
     instant = datetime(2025, 10, 26, 2, 30, tzinfo=ZoneInfo('Europe/Madrid'))
     clock = FixedClock(instant=instant)
 
@@ -186,9 +146,6 @@ def test_fixed_clock_advance_method_crosses_autumn_daylight_saving_fold() -> Non
 
 @mark.unit_testing
 def test_fixed_clock_advance_method_delta_negative_limit_value() -> None:
-    """
-    Test FixedClock advance method rejects a negative microsecond without mutation.
-    """
     instant = DatetimeMother.create()
     clock = FixedClock(instant=instant)
     delta = timedelta(microseconds=-1)
@@ -204,9 +161,6 @@ def test_fixed_clock_advance_method_delta_negative_limit_value() -> None:
 
 @mark.unit_testing
 def test_fixed_clock_advance_method_delta_zero_value() -> None:
-    """
-    Test FixedClock advance method preserves a folded instant when no time elapses.
-    """
     instant = DatetimeMother.create()
     instant = instant.replace(fold=1)
 
@@ -220,9 +174,6 @@ def test_fixed_clock_advance_method_delta_zero_value() -> None:
 
 @mark.unit_testing
 def test_fixed_clock_advance_method_overflow_preserves_instant() -> None:
-    """
-    Test FixedClock advance method rejects datetime overflow without changing the instant.
-    """
     instant = datetime.max.replace(tzinfo=UTC)
     clock = FixedClock(instant=instant)
 

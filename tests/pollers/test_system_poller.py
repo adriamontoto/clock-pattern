@@ -1,7 +1,3 @@
-"""
-Test SystemPoller poller.
-"""
-
 from re import escape
 from typing import Any, cast
 from unittest.mock import Mock
@@ -18,9 +14,6 @@ from clock_pattern.sleepers.testing import MockSleeper
 
 @mark.unit_testing
 def test_system_poller_happy_path() -> None:
-    """
-    Test SystemPoller is a Poller with explicitly injected dependencies.
-    """
     monotonic_clock = MockMonotonicClock()
     poller = SystemPoller(
         sleeper=MockSleeper(monotonic_clock=monotonic_clock),
@@ -34,9 +27,6 @@ def test_system_poller_happy_path() -> None:
 
 @mark.unit_testing
 def test_system_poller_poll_until_method_evaluates_condition_immediately_without_sleeping() -> None:
-    """
-    Test SystemPoller evaluates a successful condition once without sleeping.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeper(monotonic_clock=monotonic_clock)
     condition = Mock(return_value=True)
@@ -52,9 +42,6 @@ def test_system_poller_poll_until_method_evaluates_condition_immediately_without
 
 @mark.unit_testing
 def test_system_poller_poll_until_method_sleeps_until_condition_returns_true() -> None:
-    """
-    Test SystemPoller sleeps between false and true condition results.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeper(monotonic_clock=monotonic_clock)
     condition = Mock(side_effect=(False, True))
@@ -71,9 +58,6 @@ def test_system_poller_poll_until_method_sleeps_until_condition_returns_true() -
 
 @mark.unit_testing
 def test_system_poller_poll_until_method_caps_sleep_to_remaining_seconds_after_condition_work() -> None:
-    """
-    Test SystemPoller accounts for condition work when capping the next sleep.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeper(monotonic_clock=monotonic_clock)
     condition_call_count = 0
@@ -101,9 +85,6 @@ def test_system_poller_poll_until_method_caps_sleep_to_remaining_seconds_after_c
 
 @mark.unit_testing
 def test_system_poller_poll_until_method_rejects_success_after_timeout() -> None:
-    """
-    Test a slow successful condition cannot bypass the timeout.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeper(monotonic_clock=monotonic_clock)
 
@@ -125,9 +106,6 @@ def test_system_poller_poll_until_method_rejects_success_after_timeout() -> None
 
 @mark.unit_testing
 def test_system_poller_poll_until_method_accepts_true_condition_at_zero_timeout() -> None:
-    """
-    Test SystemPoller lets an immediately true condition win at a zero timeout.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeper(monotonic_clock=monotonic_clock)
     condition = Mock(return_value=True)
@@ -143,9 +121,6 @@ def test_system_poller_poll_until_method_accepts_true_condition_at_zero_timeout(
 
 @mark.unit_testing
 def test_system_poller_poll_until_method_rejects_false_condition_at_zero_timeout_without_sleeping() -> None:
-    """
-    Test SystemPoller raises immediately for a false condition at a zero timeout.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeper(monotonic_clock=monotonic_clock)
     condition = Mock(return_value=False)
@@ -165,9 +140,6 @@ def test_system_poller_poll_until_method_rejects_false_condition_at_zero_timeout
 
 @mark.unit_testing
 def test_system_poller_poll_until_method_does_not_sleep_again_after_timeout_expires() -> None:
-    """
-    Test SystemPoller stops before an additional sleep after deadline expiry.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeper(monotonic_clock=monotonic_clock)
     condition = Mock(return_value=False)
@@ -188,9 +160,6 @@ def test_system_poller_poll_until_method_does_not_sleep_again_after_timeout_expi
 
 @mark.unit_testing
 def test_system_poller_poll_until_method_propagates_condition_exception() -> None:
-    """
-    Test SystemPoller propagates the original condition exception unchanged.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeper(monotonic_clock=monotonic_clock)
     exception = RuntimeError('condition failed')
@@ -209,9 +178,6 @@ def test_system_poller_poll_until_method_propagates_condition_exception() -> Non
 
 @mark.unit_testing
 def test_system_poller_poll_until_method_propagates_sleeper_exception() -> None:
-    """
-    Test SystemPoller propagates the original sleeper exception unchanged.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = Mock(spec=Sleeper)
     exception = RuntimeError('sleep failed')
@@ -232,9 +198,6 @@ def test_system_poller_poll_until_method_propagates_sleeper_exception() -> None:
 
 @mark.unit_testing
 def test_system_poller_preserves_injected_sleeper() -> None:
-    """
-    Test SystemPoller stores the injected sleeper directly.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeper(monotonic_clock=monotonic_clock)
 
@@ -243,9 +206,6 @@ def test_system_poller_preserves_injected_sleeper() -> None:
 
 @mark.unit_testing
 def test_system_poller_preserves_injected_monotonic_clock() -> None:
-    """
-    Test SystemPoller stores the injected monotonic clock directly.
-    """
     monotonic_clock = MockMonotonicClock()
 
     poller = SystemPoller(
@@ -258,9 +218,6 @@ def test_system_poller_preserves_injected_monotonic_clock() -> None:
 
 @mark.unit_testing
 def test_system_poller_condition_invalid_type() -> None:
-    """
-    Test SystemPoller lets invocation raise naturally for a non-callable condition.
-    """
     condition = FloatMother.create()
 
     with assert_raises(
@@ -276,9 +233,6 @@ def test_system_poller_condition_invalid_type() -> None:
 
 @mark.unit_testing
 def test_system_poller_condition_invalid_return_type() -> None:
-    """
-    Test SystemPoller poll_until requires an exact boolean condition result.
-    """
     condition_result = 1
 
     with assert_raises(
@@ -297,9 +251,6 @@ def test_system_poller_condition_invalid_return_type() -> None:
 
 @mark.unit_testing
 def test_system_poller_timeout_seconds_invalid_type() -> None:
-    """
-    Test SystemPoller rejects a timeout with an invalid primitive type.
-    """
     timeout_seconds = FloatMother.invalid_type()
 
     with assert_raises(
@@ -318,9 +269,6 @@ def test_system_poller_timeout_seconds_invalid_type() -> None:
 
 @mark.unit_testing
 def test_system_poller_timeout_seconds_negative_random_value() -> None:
-    """
-    Test SystemPoller rejects a generated negative timeout.
-    """
     timeout_seconds = FloatMother.negative()
 
     with assert_raises(
@@ -336,9 +284,6 @@ def test_system_poller_timeout_seconds_negative_random_value() -> None:
 
 @mark.unit_testing
 def test_system_poller_timeout_seconds_negative_limit_value() -> None:
-    """
-    Test SystemPoller rejects the explicit negative timeout boundary.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=escape('SystemPoller timeout_seconds <<<-1.0>>> must be greater than or equal to zero.'),
@@ -352,9 +297,6 @@ def test_system_poller_timeout_seconds_negative_limit_value() -> None:
 
 @mark.unit_testing
 def test_system_poller_timeout_seconds_positive_random_value() -> None:
-    """
-    Test SystemPoller accepts a generated positive timeout.
-    """
     timeout_seconds = FloatMother.positive()
 
     monotonic_clock = MockMonotonicClock()
@@ -366,9 +308,6 @@ def test_system_poller_timeout_seconds_positive_random_value() -> None:
 
 @mark.unit_testing
 def test_system_poller_timeout_seconds_integer_value() -> None:
-    """
-    Test SystemPoller accepts an integer timeout.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeper(monotonic_clock=monotonic_clock)
 
@@ -385,9 +324,6 @@ def test_system_poller_timeout_seconds_integer_value() -> None:
 
 @mark.unit_testing
 def test_system_poller_timeout_seconds_positive_infinity_value() -> None:
-    """
-    Test SystemPoller rejects a positive infinity timeout.
-    """
     timeout_seconds = float('inf')
 
     with assert_raises(
@@ -405,9 +341,6 @@ def test_system_poller_timeout_seconds_positive_infinity_value() -> None:
 
 @mark.unit_testing
 def test_system_poller_timeout_seconds_negative_infinity_value() -> None:
-    """
-    Test SystemPoller rejects a negative infinity timeout.
-    """
     timeout_seconds = float('-inf')
 
     with assert_raises(
@@ -425,9 +358,6 @@ def test_system_poller_timeout_seconds_negative_infinity_value() -> None:
 
 @mark.unit_testing
 def test_system_poller_timeout_seconds_nan_value() -> None:
-    """
-    Test SystemPoller rejects a not-a-number timeout.
-    """
     timeout_seconds = float('nan')
 
     with assert_raises(
@@ -445,9 +375,6 @@ def test_system_poller_timeout_seconds_nan_value() -> None:
 
 @mark.unit_testing
 def test_system_poller_interval_seconds_invalid_type() -> None:
-    """
-    Test SystemPoller rejects an interval with an invalid primitive type.
-    """
     interval_seconds = FloatMother.invalid_type()
 
     with assert_raises(
@@ -470,9 +397,6 @@ def test_system_poller_interval_seconds_invalid_type() -> None:
 
 @mark.unit_testing
 def test_system_poller_interval_seconds_negative_random_value() -> None:
-    """
-    Test SystemPoller rejects a generated negative interval.
-    """
     interval_seconds = FloatMother.negative()
 
     with assert_raises(
@@ -492,9 +416,6 @@ def test_system_poller_interval_seconds_negative_random_value() -> None:
 
 @mark.unit_testing
 def test_system_poller_interval_seconds_negative_limit_value() -> None:
-    """
-    Test SystemPoller rejects the explicit negative interval boundary.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=escape('SystemPoller interval_seconds <<<-1.0>>> must be greater than zero.'),
@@ -508,9 +429,6 @@ def test_system_poller_interval_seconds_negative_limit_value() -> None:
 
 @mark.unit_testing
 def test_system_poller_interval_seconds_zero_value() -> None:
-    """
-    Test SystemPoller rejects a zero interval.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=escape('SystemPoller interval_seconds <<<0>>> must be greater than zero.'),
@@ -524,9 +442,6 @@ def test_system_poller_interval_seconds_zero_value() -> None:
 
 @mark.unit_testing
 def test_system_poller_interval_seconds_positive_random_value() -> None:
-    """
-    Test SystemPoller accepts a generated positive interval.
-    """
     interval_seconds = FloatMother.positive()
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeper(monotonic_clock=monotonic_clock)
@@ -543,9 +458,6 @@ def test_system_poller_interval_seconds_positive_random_value() -> None:
 
 @mark.unit_testing
 def test_system_poller_interval_seconds_preserves_integer_value() -> None:
-    """
-    Test SystemPoller preserves an integer interval when sleeping.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = MockSleeper(monotonic_clock=monotonic_clock)
     condition = Mock(side_effect=(False, True))
@@ -562,9 +474,6 @@ def test_system_poller_interval_seconds_preserves_integer_value() -> None:
 
 @mark.unit_testing
 def test_system_poller_interval_seconds_positive_infinity_value() -> None:
-    """
-    Test SystemPoller rejects a positive infinity interval.
-    """
     interval_seconds = float('inf')
 
     with assert_raises(
@@ -586,9 +495,6 @@ def test_system_poller_interval_seconds_positive_infinity_value() -> None:
 
 @mark.unit_testing
 def test_system_poller_interval_seconds_negative_infinity_value() -> None:
-    """
-    Test SystemPoller rejects a negative infinity interval.
-    """
     interval_seconds = float('-inf')
 
     with assert_raises(
@@ -610,9 +516,6 @@ def test_system_poller_interval_seconds_negative_infinity_value() -> None:
 
 @mark.unit_testing
 def test_system_poller_interval_seconds_nan_value() -> None:
-    """
-    Test SystemPoller rejects a not-a-number interval.
-    """
     interval_seconds = float('nan')
 
     with assert_raises(

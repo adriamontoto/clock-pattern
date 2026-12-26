@@ -1,7 +1,3 @@
-"""
-Test SystemSleeper sleeper.
-"""
-
 from unittest.mock import patch
 
 from object_mother_pattern import FloatMother
@@ -13,9 +9,6 @@ from clock_pattern.sleepers import SystemSleeper
 
 @mark.unit_testing
 def test_system_sleeper_happy_path() -> None:
-    """
-    Test SystemSleeper sleeper happy path.
-    """
     with patch('clock_pattern.sleepers.system_sleeper.sleep') as sleep_mock:
         SystemSleeper(monotonic_clock=MockMonotonicClock()).sleep(seconds=1)
 
@@ -24,9 +17,6 @@ def test_system_sleeper_happy_path() -> None:
 
 @mark.unit_testing
 def test_system_sleeper_sleep_method_seconds_invalid_type() -> None:
-    """
-    Test SystemSleeper sleep method raises TypeError if seconds has invalid type.
-    """
     sleeper = SystemSleeper(monotonic_clock=MockMonotonicClock())
 
     with assert_raises(
@@ -38,9 +28,6 @@ def test_system_sleeper_sleep_method_seconds_invalid_type() -> None:
 
 @mark.unit_testing
 def test_system_sleeper_sleep_method_seconds_negative_random_value() -> None:
-    """
-    Test SystemSleeper sleep method raises ValueError if seconds is random negative.
-    """
     seconds = FloatMother.negative()
     sleeper = SystemSleeper(monotonic_clock=MockMonotonicClock())
 
@@ -53,9 +40,6 @@ def test_system_sleeper_sleep_method_seconds_negative_random_value() -> None:
 
 @mark.unit_testing
 def test_system_sleeper_sleep_method_seconds_negative_limit_value() -> None:
-    """
-    Test SystemSleeper sleep method raises ValueError if seconds is negative limit.
-    """
     sleeper = SystemSleeper(monotonic_clock=MockMonotonicClock())
 
     with assert_raises(
@@ -67,9 +51,6 @@ def test_system_sleeper_sleep_method_seconds_negative_limit_value() -> None:
 
 @mark.unit_testing
 def test_system_sleeper_sleep_method_seconds_zero_value() -> None:
-    """
-    Test SystemSleeper sleep method accepts zero seconds.
-    """
     sleeper = SystemSleeper(monotonic_clock=MockMonotonicClock())
 
     with patch('clock_pattern.sleepers.system_sleeper.sleep') as sleep_mock:
@@ -80,9 +61,6 @@ def test_system_sleeper_sleep_method_seconds_zero_value() -> None:
 
 @mark.unit_testing
 def test_system_sleeper_sleep_method_seconds_positive_random_value() -> None:
-    """
-    Test SystemSleeper sleep method accepts random positive seconds.
-    """
     seconds = FloatMother.positive()
     sleeper = SystemSleeper(monotonic_clock=MockMonotonicClock())
 
@@ -94,9 +72,6 @@ def test_system_sleeper_sleep_method_seconds_positive_random_value() -> None:
 
 @mark.unit_testing
 def test_system_sleeper_minimum_duration_method_sleeps_remaining_seconds() -> None:
-    """
-    Test SystemSleeper minimum_duration method sleeps remaining seconds.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = SystemSleeper(monotonic_clock=monotonic_clock)
 
@@ -108,9 +83,6 @@ def test_system_sleeper_minimum_duration_method_sleeps_remaining_seconds() -> No
 
 @mark.unit_testing
 def test_system_sleeper_minimum_duration_method_does_not_sleep_if_elapsed_time_is_enough() -> None:
-    """
-    Test SystemSleeper minimum_duration method does not sleep if elapsed time is enough.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = SystemSleeper(monotonic_clock=monotonic_clock)
 
@@ -122,9 +94,6 @@ def test_system_sleeper_minimum_duration_method_does_not_sleep_if_elapsed_time_i
 
 @mark.unit_testing
 def test_system_sleeper_minimum_duration_method_does_not_sleep_if_elapsed_time_is_more_than_enough() -> None:
-    """
-    Test SystemSleeper minimum_duration method does not sleep if elapsed time is more than enough.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = SystemSleeper(monotonic_clock=monotonic_clock)
 
@@ -136,9 +105,6 @@ def test_system_sleeper_minimum_duration_method_does_not_sleep_if_elapsed_time_i
 
 @mark.unit_testing
 def test_system_sleeper_minimum_duration_method_seconds_invalid_type() -> None:
-    """
-    Test SystemSleeper minimum_duration method raises TypeError if seconds has invalid type.
-    """
     sleeper = SystemSleeper(monotonic_clock=MockMonotonicClock())
 
     with (
@@ -153,9 +119,6 @@ def test_system_sleeper_minimum_duration_method_seconds_invalid_type() -> None:
 
 @mark.unit_testing
 def test_system_sleeper_minimum_duration_method_seconds_negative_random_value() -> None:
-    """
-    Test SystemSleeper minimum_duration method raises ValueError if seconds is random negative.
-    """
     seconds = FloatMother.negative()
     sleeper = SystemSleeper(monotonic_clock=MockMonotonicClock())
 
@@ -171,9 +134,6 @@ def test_system_sleeper_minimum_duration_method_seconds_negative_random_value() 
 
 @mark.unit_testing
 def test_system_sleeper_minimum_duration_method_seconds_negative_limit_value() -> None:
-    """
-    Test SystemSleeper minimum_duration method raises ValueError if seconds is negative limit.
-    """
     sleeper = SystemSleeper(monotonic_clock=MockMonotonicClock())
 
     with (
@@ -188,9 +148,6 @@ def test_system_sleeper_minimum_duration_method_seconds_negative_limit_value() -
 
 @mark.unit_testing
 def test_system_sleeper_minimum_duration_method_seconds_zero_value() -> None:
-    """
-    Test SystemSleeper minimum_duration method accepts zero seconds.
-    """
     sleeper = SystemSleeper(monotonic_clock=MockMonotonicClock())
 
     with patch('clock_pattern.sleepers.system_sleeper.sleep') as sleep_mock, sleeper.minimum_duration(seconds=0):
@@ -201,9 +158,6 @@ def test_system_sleeper_minimum_duration_method_seconds_zero_value() -> None:
 
 @mark.unit_testing
 def test_system_sleeper_minimum_duration_method_seconds_positive_random_value() -> None:
-    """
-    Test SystemSleeper minimum_duration method accepts random positive seconds.
-    """
     seconds = FloatMother.positive()
     sleeper = SystemSleeper(monotonic_clock=MockMonotonicClock())
 
@@ -215,9 +169,6 @@ def test_system_sleeper_minimum_duration_method_seconds_positive_random_value() 
 
 @mark.unit_testing
 def test_system_sleeper_minimum_duration_method_sleeps_if_context_body_raises() -> None:
-    """
-    Test SystemSleeper minimum_duration method sleeps remaining seconds if the context body raises.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = SystemSleeper(monotonic_clock=monotonic_clock)
 

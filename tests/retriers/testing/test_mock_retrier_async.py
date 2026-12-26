@@ -1,7 +1,3 @@
-"""
-Test the asynchronous mock retrier.
-"""
-
 from math import inf, nan
 from re import escape
 
@@ -15,10 +11,6 @@ from clock_pattern.retriers.testing import MockRetrierAsync
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_happy_path() -> None:
-    """
-    Test MockRetrierAsync implements RetrierAsync and returns the prepared value.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -35,10 +27,6 @@ async def test_mock_retrier_async_happy_path() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_returns_unprepared_none_value() -> None:
-    """
-    Test MockRetrierAsync returns None when no return value or exception is prepared.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -48,10 +36,6 @@ async def test_mock_retrier_async_returns_unprepared_none_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_prepare_retry_method_exception() -> None:
-    """
-    Test MockRetrierAsync raises the prepared exception after recording the call.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -67,10 +51,6 @@ async def test_mock_retrier_async_prepare_retry_method_exception() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_assert_retry_method_was_called_once() -> None:
-    """
-    Test MockRetrierAsync confirms retry was awaited exactly once.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -83,10 +63,6 @@ async def test_mock_retrier_async_assert_retry_method_was_called_once() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_assert_retry_method_was_called_once_after_multiple_calls() -> None:
-    """
-    Test MockRetrierAsync called-once assertion fails after multiple retry calls.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -104,10 +80,6 @@ async def test_mock_retrier_async_assert_retry_method_was_called_once_after_mult
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_assert_retry_method_was_called_once_with_custom_values() -> None:
-    """
-    Test MockRetrierAsync exact call assertion accepts all custom retry arguments.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -134,10 +106,6 @@ async def test_mock_retrier_async_assert_retry_method_was_called_once_with_custo
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_assert_retry_method_was_called_once_with_different_arguments() -> None:
-    """
-    Test MockRetrierAsync exact call assertion fails when expected arguments differ.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -151,10 +119,6 @@ async def test_mock_retrier_async_assert_retry_method_was_called_once_with_diffe
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_assert_retry_method_was_called_once_with_after_multiple_calls() -> None:
-    """
-    Test MockRetrierAsync exact call assertion fails after multiple retry calls.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -171,19 +135,12 @@ async def test_mock_retrier_async_assert_retry_method_was_called_once_with_after
 
 @mark.unit_testing
 def test_mock_retrier_async_assert_retry_method_was_not_called() -> None:
-    """
-    Test MockRetrierAsync confirms retry was not awaited.
-    """
     MockRetrierAsync().assert_retry_method_was_not_called()
 
 
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_assert_retry_method_was_not_called_after_call() -> None:
-    """
-    Test MockRetrierAsync not-called assertion fails after a retry call.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -200,9 +157,6 @@ async def test_mock_retrier_async_assert_retry_method_was_not_called_after_call(
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_attempts_invalid_type() -> None:
-    """
-    Test MockRetrierAsync rejects a non-integer attempt count.
-    """
     attempts = IntegerMother.invalid_type()
 
     async def operation() -> str:
@@ -218,9 +172,6 @@ async def test_mock_retrier_async_attempts_invalid_type() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_attempts_negative_random_value() -> None:
-    """
-    Test MockRetrierAsync rejects a generated negative attempt count.
-    """
     attempts = IntegerMother.negative()
 
     async def operation() -> str:
@@ -236,10 +187,6 @@ async def test_mock_retrier_async_attempts_negative_random_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_attempts_zero_value() -> None:
-    """
-    Test MockRetrierAsync rejects zero attempts.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -253,9 +200,6 @@ async def test_mock_retrier_async_attempts_zero_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_attempts_positive_random_value() -> None:
-    """
-    Test MockRetrierAsync accepts a generated positive attempt count.
-    """
     attempts = IntegerMother.positive()
 
     async def operation() -> str:
@@ -267,9 +211,6 @@ async def test_mock_retrier_async_attempts_positive_random_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_delay_seconds_invalid_type() -> None:
-    """
-    Test MockRetrierAsync rejects a non-numeric delay.
-    """
     delay_seconds = FloatMother.invalid_type()
 
     async def operation() -> str:
@@ -289,9 +230,6 @@ async def test_mock_retrier_async_delay_seconds_invalid_type() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_delay_seconds_negative_random_value() -> None:
-    """
-    Test MockRetrierAsync rejects a generated negative delay.
-    """
     delay_seconds = FloatMother.negative()
 
     async def operation() -> str:
@@ -307,10 +245,6 @@ async def test_mock_retrier_async_delay_seconds_negative_random_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_delay_seconds_non_finite_value() -> None:
-    """
-    Test MockRetrierAsync rejects a non-finite delay.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -324,10 +258,6 @@ async def test_mock_retrier_async_delay_seconds_non_finite_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_delay_seconds_zero_value() -> None:
-    """
-    Test MockRetrierAsync accepts a zero delay.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -337,9 +267,6 @@ async def test_mock_retrier_async_delay_seconds_zero_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_delay_seconds_positive_random_value() -> None:
-    """
-    Test MockRetrierAsync accepts a generated positive delay.
-    """
     delay_seconds = FloatMother.positive()
 
     async def operation() -> str:
@@ -351,9 +278,6 @@ async def test_mock_retrier_async_delay_seconds_positive_random_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_backoff_invalid_type() -> None:
-    """
-    Test MockRetrierAsync rejects a non-numeric backoff.
-    """
     backoff = FloatMother.invalid_type()
 
     async def operation() -> str:
@@ -369,9 +293,6 @@ async def test_mock_retrier_async_backoff_invalid_type() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_backoff_negative_random_value() -> None:
-    """
-    Test MockRetrierAsync rejects a generated negative backoff.
-    """
     backoff = FloatMother.negative()
 
     async def operation() -> str:
@@ -387,10 +308,6 @@ async def test_mock_retrier_async_backoff_negative_random_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_backoff_zero_value() -> None:
-    """
-    Test MockRetrierAsync rejects zero backoff.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -404,10 +321,6 @@ async def test_mock_retrier_async_backoff_zero_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_backoff_non_finite_value() -> None:
-    """
-    Test MockRetrierAsync rejects a non-finite backoff.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -421,9 +334,6 @@ async def test_mock_retrier_async_backoff_non_finite_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_backoff_positive_random_value() -> None:
-    """
-    Test MockRetrierAsync accepts a generated positive backoff.
-    """
     backoff = FloatMother.positive()
 
     async def operation() -> str:
@@ -435,9 +345,6 @@ async def test_mock_retrier_async_backoff_positive_random_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_jitter_invalid_type() -> None:
-    """
-    Test MockRetrierAsync rejects a non-boolean jitter flag.
-    """
     jitter = BooleanMother.invalid_type()
 
     async def operation() -> str:
@@ -453,10 +360,6 @@ async def test_mock_retrier_async_jitter_invalid_type() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_retry_on_tuple_value() -> None:
-    """
-    Test MockRetrierAsync accepts a non-empty tuple of Exception types.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -465,10 +368,6 @@ async def test_mock_retrier_async_retry_on_tuple_value() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_async_assert_retry_method_attempts_invalid_value() -> None:
-    """
-    Test MockRetrierAsync exact assertion validates the expected attempt count.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -481,10 +380,6 @@ def test_mock_retrier_async_assert_retry_method_attempts_invalid_value() -> None
 
 @mark.unit_testing
 def test_mock_retrier_async_assert_retry_method_delay_seconds_invalid_value() -> None:
-    """
-    Test MockRetrierAsync exact assertion validates the expected delay.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -501,10 +396,6 @@ def test_mock_retrier_async_assert_retry_method_delay_seconds_invalid_value() ->
 
 @mark.unit_testing
 def test_mock_retrier_async_assert_retry_method_backoff_invalid_value() -> None:
-    """
-    Test MockRetrierAsync exact assertion validates the expected backoff.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -521,9 +412,6 @@ def test_mock_retrier_async_assert_retry_method_backoff_invalid_value() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_async_assert_retry_method_jitter_invalid_type() -> None:
-    """
-    Test MockRetrierAsync exact assertion validates the expected jitter flag.
-    """
     jitter = BooleanMother.invalid_type()
 
     async def operation() -> str:
@@ -543,10 +431,6 @@ def test_mock_retrier_async_assert_retry_method_jitter_invalid_type() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_records_delay_cap() -> None:
-    """
-    Test MockRetrierAsync records and asserts the cap alongside the other retry arguments.
-    """
-
     async def operation() -> str:
         return 'ignored'
 
@@ -564,9 +448,6 @@ async def test_mock_retrier_async_records_delay_cap() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_retry_method_max_delay_seconds_negative_random_value() -> None:
-    """
-    Test MockRetrierAsync retry method rejects a generated negative delay cap.
-    """
     max_delay_seconds = FloatMother.negative()
 
     async def operation() -> None:
@@ -586,9 +467,6 @@ async def test_mock_retrier_async_retry_method_max_delay_seconds_negative_random
 @mark.unit_testing
 @mark.asyncio
 async def test_mock_retrier_async_assert_retry_method_max_delay_seconds_negative_random_value() -> None:
-    """
-    Test MockRetrierAsync assert_retry_method_was_called_once_with method rejects a generated negative delay cap.
-    """
     max_delay_seconds = FloatMother.negative()
 
     async def operation() -> None:

@@ -1,7 +1,3 @@
-"""
-Test SystemSleeperAsync sleeper.
-"""
-
 from asyncio import CancelledError, Event, create_task
 from unittest.mock import patch
 
@@ -15,9 +11,6 @@ from clock_pattern.sleepers import SystemSleeperAsync
 @mark.unit_testing
 @mark.asyncio
 async def test_system_sleeper_async_happy_path() -> None:
-    """
-    Test SystemSleeperAsync sleeper happy path.
-    """
     with patch('clock_pattern.sleepers.system_sleeper_async.sleep') as sleep_mock:
         await SystemSleeperAsync(monotonic_clock=MockMonotonicClock()).sleep(seconds=1)
 
@@ -27,9 +20,6 @@ async def test_system_sleeper_async_happy_path() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_sleeper_async_sleep_method_seconds_invalid_type() -> None:
-    """
-    Test SystemSleeperAsync sleep method raises TypeError if seconds has invalid type.
-    """
     sleeper = SystemSleeperAsync(monotonic_clock=MockMonotonicClock())
 
     with assert_raises(
@@ -42,9 +32,6 @@ async def test_system_sleeper_async_sleep_method_seconds_invalid_type() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_sleeper_async_sleep_method_seconds_negative_random_value() -> None:
-    """
-    Test SystemSleeperAsync sleep method raises ValueError if seconds is random negative.
-    """
     seconds = FloatMother.negative()
     sleeper = SystemSleeperAsync(monotonic_clock=MockMonotonicClock())
 
@@ -58,9 +45,6 @@ async def test_system_sleeper_async_sleep_method_seconds_negative_random_value()
 @mark.unit_testing
 @mark.asyncio
 async def test_system_sleeper_async_sleep_method_seconds_negative_limit_value() -> None:
-    """
-    Test SystemSleeperAsync sleep method raises ValueError if seconds is negative limit.
-    """
     sleeper = SystemSleeperAsync(monotonic_clock=MockMonotonicClock())
 
     with assert_raises(
@@ -73,9 +57,6 @@ async def test_system_sleeper_async_sleep_method_seconds_negative_limit_value() 
 @mark.unit_testing
 @mark.asyncio
 async def test_system_sleeper_async_sleep_method_seconds_zero_value() -> None:
-    """
-    Test SystemSleeperAsync sleep method accepts zero seconds.
-    """
     sleeper = SystemSleeperAsync(monotonic_clock=MockMonotonicClock())
 
     with patch('clock_pattern.sleepers.system_sleeper_async.sleep') as sleep_mock:
@@ -87,9 +68,6 @@ async def test_system_sleeper_async_sleep_method_seconds_zero_value() -> None:
 @mark.unit_testing
 @mark.asyncio
 async def test_system_sleeper_async_sleep_method_seconds_positive_random_value() -> None:
-    """
-    Test SystemSleeperAsync sleep method accepts random positive seconds.
-    """
     seconds = FloatMother.positive()
     sleeper = SystemSleeperAsync(monotonic_clock=MockMonotonicClock())
 
@@ -102,9 +80,6 @@ async def test_system_sleeper_async_sleep_method_seconds_positive_random_value()
 @mark.unit_testing
 @mark.asyncio
 async def test_system_sleeper_async_minimum_duration_method_does_not_pad_cancellation() -> None:
-    """
-    Test task cancellation propagates without awaiting the remaining duration.
-    """
     sleeper = SystemSleeperAsync(monotonic_clock=MockMonotonicClock())
     entered = Event()
 
@@ -127,9 +102,6 @@ async def test_system_sleeper_async_minimum_duration_method_does_not_pad_cancell
 @mark.unit_testing
 @mark.asyncio
 async def test_system_sleeper_async_minimum_duration_method_sleeps_remaining_seconds() -> None:
-    """
-    Test SystemSleeperAsync minimum_duration method sleeps remaining seconds.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = SystemSleeperAsync(monotonic_clock=monotonic_clock)
 
@@ -143,9 +115,6 @@ async def test_system_sleeper_async_minimum_duration_method_sleeps_remaining_sec
 @mark.unit_testing
 @mark.asyncio
 async def test_system_sleeper_async_minimum_duration_method_does_not_sleep_if_elapsed_time_is_enough() -> None:
-    """
-    Test SystemSleeperAsync minimum_duration method does not sleep if elapsed time is enough.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = SystemSleeperAsync(monotonic_clock=monotonic_clock)
 
@@ -161,9 +130,6 @@ async def test_system_sleeper_async_minimum_duration_method_does_not_sleep_if_el
 async def test_system_sleeper_async_minimum_duration_method_does_not_sleep_if_elapsed_time_is_more_than_enough() -> (
     None
 ):
-    """
-    Test SystemSleeperAsync minimum_duration method does not sleep if elapsed time is more than enough.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = SystemSleeperAsync(monotonic_clock=monotonic_clock)
 
@@ -177,9 +143,6 @@ async def test_system_sleeper_async_minimum_duration_method_does_not_sleep_if_el
 @mark.unit_testing
 @mark.asyncio
 async def test_system_sleeper_async_minimum_duration_method_seconds_invalid_type() -> None:
-    """
-    Test SystemSleeperAsync minimum_duration method raises TypeError if seconds has invalid type.
-    """
     sleeper = SystemSleeperAsync(monotonic_clock=MockMonotonicClock())
 
     with assert_raises(
@@ -193,9 +156,6 @@ async def test_system_sleeper_async_minimum_duration_method_seconds_invalid_type
 @mark.unit_testing
 @mark.asyncio
 async def test_system_sleeper_async_minimum_duration_method_seconds_negative_random_value() -> None:
-    """
-    Test SystemSleeperAsync minimum_duration method raises ValueError if seconds is random negative.
-    """
     seconds = FloatMother.negative()
     sleeper = SystemSleeperAsync(monotonic_clock=MockMonotonicClock())
 
@@ -210,9 +170,6 @@ async def test_system_sleeper_async_minimum_duration_method_seconds_negative_ran
 @mark.unit_testing
 @mark.asyncio
 async def test_system_sleeper_async_minimum_duration_method_seconds_negative_limit_value() -> None:
-    """
-    Test SystemSleeperAsync minimum_duration method raises ValueError if seconds is negative limit.
-    """
     sleeper = SystemSleeperAsync(monotonic_clock=MockMonotonicClock())
 
     with assert_raises(
@@ -226,9 +183,6 @@ async def test_system_sleeper_async_minimum_duration_method_seconds_negative_lim
 @mark.unit_testing
 @mark.asyncio
 async def test_system_sleeper_async_minimum_duration_method_seconds_zero_value() -> None:
-    """
-    Test SystemSleeperAsync minimum_duration method accepts zero seconds.
-    """
     sleeper = SystemSleeperAsync(monotonic_clock=MockMonotonicClock())
 
     with patch('clock_pattern.sleepers.system_sleeper_async.sleep') as sleep_mock:
@@ -241,9 +195,6 @@ async def test_system_sleeper_async_minimum_duration_method_seconds_zero_value()
 @mark.unit_testing
 @mark.asyncio
 async def test_system_sleeper_async_minimum_duration_method_seconds_positive_random_value() -> None:
-    """
-    Test SystemSleeperAsync minimum_duration method accepts random positive seconds.
-    """
     seconds = FloatMother.positive()
     sleeper = SystemSleeperAsync(monotonic_clock=MockMonotonicClock())
 
@@ -257,9 +208,6 @@ async def test_system_sleeper_async_minimum_duration_method_seconds_positive_ran
 @mark.unit_testing
 @mark.asyncio
 async def test_system_sleeper_async_minimum_duration_method_sleeps_if_context_body_raises() -> None:
-    """
-    Test SystemSleeperAsync minimum_duration method sleeps remaining seconds if the context body raises.
-    """
     monotonic_clock = MockMonotonicClock()
     sleeper = SystemSleeperAsync(monotonic_clock=monotonic_clock)
 

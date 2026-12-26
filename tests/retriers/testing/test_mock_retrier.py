@@ -1,7 +1,3 @@
-"""
-Test the synchronous mock retrier.
-"""
-
 from math import inf, nan
 from re import escape
 
@@ -14,10 +10,6 @@ from clock_pattern.retriers.testing import MockRetrier
 
 @mark.unit_testing
 def test_mock_retrier_happy_path() -> None:
-    """
-    Test MockRetrier implements Retrier and returns the prepared value.
-    """
-
     def operation() -> str:
         return 'ignored'
 
@@ -33,18 +25,11 @@ def test_mock_retrier_happy_path() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_returns_unprepared_none_value() -> None:
-    """
-    Test MockRetrier returns None when no return value or exception is prepared.
-    """
     assert MockRetrier().retry(operation=lambda: 'ignored', attempts=1) is None
 
 
 @mark.unit_testing
 def test_mock_retrier_prepare_retry_method_exception() -> None:
-    """
-    Test MockRetrier raises the prepared exception after recording the call.
-    """
-
     def operation() -> str:
         return 'ignored'
 
@@ -59,9 +44,6 @@ def test_mock_retrier_prepare_retry_method_exception() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_assert_retry_method_was_called_once() -> None:
-    """
-    Test MockRetrier confirms retry was called exactly once.
-    """
     retrier = MockRetrier()
     retrier.retry(operation=lambda: 'ignored', attempts=1)
 
@@ -70,9 +52,6 @@ def test_mock_retrier_assert_retry_method_was_called_once() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_assert_retry_method_was_called_once_after_multiple_calls() -> None:
-    """
-    Test MockRetrier called-once assertion fails after multiple retry calls.
-    """
     retrier = MockRetrier()
     retrier.retry(operation=lambda: 'ignored', attempts=1)
     retrier.retry(operation=lambda: 'ignored', attempts=1)
@@ -86,10 +65,6 @@ def test_mock_retrier_assert_retry_method_was_called_once_after_multiple_calls()
 
 @mark.unit_testing
 def test_mock_retrier_assert_retry_method_was_called_once_with_custom_values() -> None:
-    """
-    Test MockRetrier exact call assertion accepts all custom retry arguments.
-    """
-
     def operation() -> str:
         return 'ignored'
 
@@ -115,10 +90,6 @@ def test_mock_retrier_assert_retry_method_was_called_once_with_custom_values() -
 
 @mark.unit_testing
 def test_mock_retrier_assert_retry_method_was_called_once_with_different_arguments() -> None:
-    """
-    Test MockRetrier exact call assertion fails when expected arguments differ.
-    """
-
     def operation() -> str:
         return 'ignored'
 
@@ -131,10 +102,6 @@ def test_mock_retrier_assert_retry_method_was_called_once_with_different_argumen
 
 @mark.unit_testing
 def test_mock_retrier_assert_retry_method_was_called_once_with_after_multiple_calls() -> None:
-    """
-    Test MockRetrier exact call assertion fails after multiple retry calls.
-    """
-
     def operation() -> str:
         return 'ignored'
 
@@ -151,17 +118,11 @@ def test_mock_retrier_assert_retry_method_was_called_once_with_after_multiple_ca
 
 @mark.unit_testing
 def test_mock_retrier_assert_retry_method_was_not_called() -> None:
-    """
-    Test MockRetrier confirms retry was not called.
-    """
     MockRetrier().assert_retry_method_was_not_called()
 
 
 @mark.unit_testing
 def test_mock_retrier_assert_retry_method_was_not_called_after_call() -> None:
-    """
-    Test MockRetrier not-called assertion fails after a retry call.
-    """
     retrier = MockRetrier()
     retrier.retry(operation=lambda: 'ignored', attempts=1)
 
@@ -174,9 +135,6 @@ def test_mock_retrier_assert_retry_method_was_not_called_after_call() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_attempts_invalid_type() -> None:
-    """
-    Test MockRetrier rejects a non-integer attempt count.
-    """
     attempts = IntegerMother.invalid_type()
 
     with assert_raises(
@@ -188,9 +146,6 @@ def test_mock_retrier_attempts_invalid_type() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_attempts_negative_random_value() -> None:
-    """
-    Test MockRetrier rejects a generated negative attempt count.
-    """
     attempts = IntegerMother.negative()
 
     with assert_raises(
@@ -202,9 +157,6 @@ def test_mock_retrier_attempts_negative_random_value() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_attempts_zero_value() -> None:
-    """
-    Test MockRetrier rejects zero attempts.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=escape('MockRetrier attempts <<<0>>> must be a positive integer.'),
@@ -214,9 +166,6 @@ def test_mock_retrier_attempts_zero_value() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_attempts_positive_random_value() -> None:
-    """
-    Test MockRetrier accepts a generated positive attempt count.
-    """
     attempts = IntegerMother.positive()
 
     assert MockRetrier().retry(operation=lambda: 'ignored', attempts=attempts) is None
@@ -224,9 +173,6 @@ def test_mock_retrier_attempts_positive_random_value() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_delay_seconds_invalid_type() -> None:
-    """
-    Test MockRetrier rejects a non-numeric delay.
-    """
     delay_seconds = FloatMother.invalid_type()
 
     with assert_raises(
@@ -242,9 +188,6 @@ def test_mock_retrier_delay_seconds_invalid_type() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_delay_seconds_negative_random_value() -> None:
-    """
-    Test MockRetrier rejects a generated negative delay.
-    """
     delay_seconds = FloatMother.negative()
 
     with assert_raises(
@@ -256,9 +199,6 @@ def test_mock_retrier_delay_seconds_negative_random_value() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_delay_seconds_non_finite_value() -> None:
-    """
-    Test MockRetrier rejects a non-finite delay.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=escape('MockRetrier delay_seconds <<<inf>>> must be finite and representable as a float.'),
@@ -268,17 +208,11 @@ def test_mock_retrier_delay_seconds_non_finite_value() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_delay_seconds_zero_value() -> None:
-    """
-    Test MockRetrier accepts a zero delay.
-    """
     assert MockRetrier().retry(operation=lambda: 'ignored', attempts=1, delay_seconds=0) is None
 
 
 @mark.unit_testing
 def test_mock_retrier_delay_seconds_positive_random_value() -> None:
-    """
-    Test MockRetrier accepts a generated positive delay.
-    """
     delay_seconds = FloatMother.positive()
 
     assert MockRetrier().retry(operation=lambda: 'ignored', attempts=1, delay_seconds=delay_seconds) is None
@@ -286,9 +220,6 @@ def test_mock_retrier_delay_seconds_positive_random_value() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_backoff_invalid_type() -> None:
-    """
-    Test MockRetrier rejects a non-numeric backoff.
-    """
     backoff = FloatMother.invalid_type()
 
     with assert_raises(
@@ -300,9 +231,6 @@ def test_mock_retrier_backoff_invalid_type() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_backoff_negative_random_value() -> None:
-    """
-    Test MockRetrier rejects a generated negative backoff.
-    """
     backoff = FloatMother.negative()
 
     with assert_raises(
@@ -314,9 +242,6 @@ def test_mock_retrier_backoff_negative_random_value() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_backoff_zero_value() -> None:
-    """
-    Test MockRetrier rejects zero backoff.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=escape('MockRetrier backoff <<<0>>> must be greater than zero.'),
@@ -326,9 +251,6 @@ def test_mock_retrier_backoff_zero_value() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_backoff_non_finite_value() -> None:
-    """
-    Test MockRetrier rejects a non-finite backoff.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=escape('MockRetrier backoff <<<nan>>> must be finite and representable as a float.'),
@@ -338,9 +260,6 @@ def test_mock_retrier_backoff_non_finite_value() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_backoff_positive_random_value() -> None:
-    """
-    Test MockRetrier accepts a generated positive backoff.
-    """
     backoff = FloatMother.positive()
 
     assert MockRetrier().retry(operation=lambda: 'ignored', attempts=1, backoff=backoff) is None
@@ -348,9 +267,6 @@ def test_mock_retrier_backoff_positive_random_value() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_jitter_invalid_type() -> None:
-    """
-    Test MockRetrier rejects a non-boolean jitter flag.
-    """
     jitter = BooleanMother.invalid_type()
 
     with assert_raises(
@@ -362,9 +278,6 @@ def test_mock_retrier_jitter_invalid_type() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_retry_on_tuple_value() -> None:
-    """
-    Test MockRetrier accepts a non-empty tuple of Exception types.
-    """
     assert (
         MockRetrier().retry(
             operation=lambda: 'ignored',
@@ -377,9 +290,6 @@ def test_mock_retrier_retry_on_tuple_value() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_assert_retry_method_attempts_invalid_value() -> None:
-    """
-    Test MockRetrier exact assertion validates the expected attempt count.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=escape('MockRetrier attempts <<<0>>> must be a positive integer.'),
@@ -389,9 +299,6 @@ def test_mock_retrier_assert_retry_method_attempts_invalid_value() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_assert_retry_method_delay_seconds_invalid_value() -> None:
-    """
-    Test MockRetrier exact assertion validates the expected delay.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=escape('MockRetrier delay_seconds <<<-1>>> must be greater than or equal to zero.'),
@@ -405,9 +312,6 @@ def test_mock_retrier_assert_retry_method_delay_seconds_invalid_value() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_assert_retry_method_backoff_invalid_value() -> None:
-    """
-    Test MockRetrier exact assertion validates the expected backoff.
-    """
     with assert_raises(
         expected_exception=ValueError,
         match=escape('MockRetrier backoff <<<0>>> must be greater than zero.'),
@@ -421,9 +325,6 @@ def test_mock_retrier_assert_retry_method_backoff_invalid_value() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_assert_retry_method_jitter_invalid_type() -> None:
-    """
-    Test MockRetrier exact assertion validates the expected jitter flag.
-    """
     jitter = BooleanMother.invalid_type()
 
     with assert_raises(
@@ -439,10 +340,6 @@ def test_mock_retrier_assert_retry_method_jitter_invalid_type() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_records_delay_cap() -> None:
-    """
-    Test MockRetrier records and asserts the cap alongside the other retry arguments.
-    """
-
     def operation() -> str:
         return 'ignored'
 
@@ -461,9 +358,6 @@ def test_mock_retrier_records_delay_cap() -> None:
 
 @mark.unit_testing
 def test_mock_retrier_retry_method_max_delay_seconds_negative_random_value() -> None:
-    """
-    Test MockRetrier retry method rejects a generated negative delay cap.
-    """
     max_delay_seconds = FloatMother.negative()
 
     def operation() -> None:
@@ -482,9 +376,6 @@ def test_mock_retrier_retry_method_max_delay_seconds_negative_random_value() -> 
 
 @mark.unit_testing
 def test_mock_retrier_assert_retry_method_max_delay_seconds_negative_random_value() -> None:
-    """
-    Test MockRetrier assert_retry_method_was_called_once_with method rejects a generated negative delay cap.
-    """
     max_delay_seconds = FloatMother.negative()
 
     def operation() -> None:
