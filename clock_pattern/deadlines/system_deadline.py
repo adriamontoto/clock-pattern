@@ -2,6 +2,8 @@
 System-backed deadline implementation.
 """
 
+from __future__ import annotations
+
 from sys import version_info
 
 if version_info >= (3, 12):
@@ -29,6 +31,22 @@ class SystemDeadline(Deadline):
     """
     Expose monotonic deadline state and enforce Unix main-thread context timeouts.
 
+    The countdown starts when the deadline is **created**, not when the `with` block is entered. Call `restart()` to
+    begin the countdown again, for example right before entering the context.
+
+    The state API (`elapsed_seconds`, `remaining_seconds`, `expired`, `raise_if_expired()` and `restart()`) works on
+    every platform and thread. The context manager interrupts the managed block with a `SIGALRM` timer, so it has
+    these constraints:
+
+    - It requires Unix `SIGALRM` support and the main thread of the main interpreter. Use `SystemDeadlineAsync` in
+      asyncio code, which works on every platform.
+    - `SystemDeadline` contexts can be nested; the timer always fires for whichever active deadline expires first.
+    - It refuses to replace a `SIGALRM` handler or timer installed by other code (for example `pytest-timeout` in
+      signal mode).
+    - The `TimeoutExpiredError` is raised from a signal handler, so it can surface at any bytecode boundary of the
+      managed block, including inside `finally` blocks or cleanup code. Keep the managed block free of cleanup that
+      must not be interrupted.
+
     Example:
     ```python unix
     from clock_pattern import SystemDeadline, SystemMonotonicClock
@@ -42,8 +60,12 @@ class SystemDeadline(Deadline):
     _seconds: PositiveOrZeroNumberValueObject
     _started_at: float
     _entered: bool
+    _active: bool
     _previous_signal_handler: signal_module.Handlers
     _previous_timer: tuple[float, float]
+    _outer_deadline: SystemDeadline | None
+    _inner_deadline: SystemDeadline | None
+    _timer_owner: SystemDeadline
 
     def __init__(self, *, seconds: float, monotonic_clock: MonotonicClock) -> None:
         """
@@ -72,8 +94,12 @@ class SystemDeadline(Deadline):
         self._seconds = PositiveOrZeroNumberValueObject(value=seconds, title='SystemDeadline', parameter='seconds')
         self._started_at = self._monotonic_clock.current_seconds()
         self._entered = False
+        self._active = False
         self._previous_signal_handler = signal_module.SIG_DFL
         self._previous_timer = (0.0, 0.0)
+        self._outer_deadline = None
+        self._inner_deadline = None
+        self._timer_owner = self
 
     @property
     @override
@@ -82,7 +108,7 @@ class SystemDeadline(Deadline):
         Retrieve elapsed seconds since this deadline started.
 
         Returns:
-            float: Elapsed seconds since creation.
+            float: Elapsed seconds since creation or the last `restart()`.
 
         Example:
         ```python
@@ -160,11 +186,56 @@ class SystemDeadline(Deadline):
         monotonic_clock = MockMonotonicClock()
         deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
         monotonic_clock.advance(seconds=1)
+
+        try:
+            deadline.raise_if_expired()
+        except TimeoutError as error:
+            print(error)
+        # >>> Deadline expired after <<<1.0>>> seconds.
         ```
         """
         elapsed_seconds = self.elapsed_seconds
         if elapsed_seconds >= self._seconds.value:
             self._raise_timeout_expired_error(elapsed_seconds=elapsed_seconds)
+
+    @override
+    def restart(self) -> None:
+        """
+        Restart the countdown so the full configured duration is available again.
+
+        When called inside an active context manager, the `SIGALRM` timer is re-armed for the new expiry.
+
+        Raises:
+            TimeoutExpiredError: If called inside an active context and an active deadline has no time left, for
+            example when the configured duration is zero.
+
+        Example:
+        ```python
+        from clock_pattern import SystemDeadline
+        from clock_pattern.monotonic_clocks.testing import MockMonotonicClock
+
+        monotonic_clock = MockMonotonicClock()
+        deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
+        monotonic_clock.advance(seconds=0.75)
+        deadline.restart()
+        print(deadline.remaining_seconds)
+        # >>> 1.0
+        ```
+        """
+        self._started_at = self._monotonic_clock.current_seconds()
+        if not self._active:
+            return
+
+        innermost_deadline = self
+        while innermost_deadline._inner_deadline is not None:
+            innermost_deadline = innermost_deadline._inner_deadline
+
+        timer_seconds, timer_owner, timer_owner_elapsed_seconds = innermost_deadline._next_expiry()
+        if timer_seconds == 0.0:
+            timer_owner._raise_timeout_expired_error(elapsed_seconds=timer_owner_elapsed_seconds)
+
+        innermost_deadline._timer_owner = timer_owner
+        signal_module.setitimer(signal_module.ITIMER_REAL, timer_seconds)
 
     @override
     def __enter__(self) -> Self:
@@ -175,8 +246,9 @@ class SystemDeadline(Deadline):
             RuntimeError: If the context manager is entered more than once.
             RuntimeError: If the context manager is not entered from the main thread of the main interpreter.
             RuntimeError: If the context manager is used on a platform without Unix SIGALRM support.
-            RuntimeError: If the context manager is used when a SIGALRM handler or timer is already configured.
-            TimeoutExpiredError: If the deadline already expired.
+            RuntimeError: If the context manager is used when a SIGALRM handler or timer that does not belong to an
+            active `SystemDeadline` is already configured.
+            TimeoutExpiredError: If this deadline, or an enclosing `SystemDeadline`, already expired.
 
         Returns:
             Self: This deadline instance.
@@ -202,31 +274,40 @@ class SystemDeadline(Deadline):
 
         previous_signal_handler = signal_module.getsignal(signal_module.SIGALRM)
         previous_timer = signal_module.getitimer(signal_module.ITIMER_REAL)
-        if previous_signal_handler != signal_module.SIG_DFL or previous_timer != (0.0, 0.0):
+        outer_deadline = self._find_active_deadline(signal_handler=previous_signal_handler)
+        if outer_deadline is None and (previous_signal_handler != signal_module.SIG_DFL or previous_timer != (0.0, 0.0)):  # noqa: E501  # fmt: skip
             raise RuntimeError('SystemDeadline context manager cannot replace an existing SIGALRM handler or timer.')
 
         self._previous_signal_handler = previous_signal_handler  # type: ignore[ty:invalid-assignment]
         self._previous_timer = previous_timer
+        self._outer_deadline = outer_deadline
         try:
             signal_module.signal(signal_module.SIGALRM, self._handle_timeout)
 
         except ValueError as error:
+            self._outer_deadline = None
             raise RuntimeError('SystemDeadline context manager requires the main thread of the main interpreter.') from error  # noqa: E501  # fmt: skip
 
-        elapsed_seconds = self.elapsed_seconds
-        remaining_seconds = max(0.0, self._seconds.value - elapsed_seconds)
-        if remaining_seconds == 0.0:
+        timer_seconds, timer_owner, timer_owner_elapsed_seconds = self._next_expiry()
+        if timer_seconds == 0.0:
+            self._outer_deadline = None
             signal_module.signal(signal_module.SIGALRM, self._previous_signal_handler)
-            self._raise_timeout_expired_error(elapsed_seconds=elapsed_seconds)
+            timer_owner._raise_timeout_expired_error(elapsed_seconds=timer_owner_elapsed_seconds)
 
         try:
-            signal_module.setitimer(signal_module.ITIMER_REAL, remaining_seconds)
+            signal_module.setitimer(signal_module.ITIMER_REAL, timer_seconds)
 
         except BaseException:
+            self._outer_deadline = None
             signal_module.signal(signal_module.SIGALRM, self._previous_signal_handler)
             raise
 
+        self._timer_owner = timer_owner
+        if outer_deadline is not None:
+            outer_deadline._inner_deadline = self
+
         self._entered = True
+        self._active = True
         return self
 
     @override
@@ -239,13 +320,17 @@ class SystemDeadline(Deadline):
         """
         Disarm the timeout, restore signal state, and propagate expiry or body errors.
 
+        When this deadline is nested inside another active `SystemDeadline`, the enclosing deadline's timer is
+        re-armed for its remaining time.
+
         Args:
             exc_type (type[BaseException] | None): Exception type raised by the managed block, if any.
             exc_value (BaseException | None): Exception raised by the managed block, if any.
             traceback (TracebackType | None): Traceback raised by the managed block, if any.
 
         Raises:
-            TimeoutExpiredError: If the managed block completed after the deadline.
+            TimeoutExpiredError: If the managed block completed after this deadline, or after an enclosing
+            `SystemDeadline`, expired.
 
         Returns:
             bool | None: `None`, so exceptions from the managed block are not suppressed.
@@ -258,7 +343,20 @@ class SystemDeadline(Deadline):
             print(deadline.remaining_seconds)
         ```
         """
-        cleanup_error = self._restore_signal_state()
+        self._active = False
+        outer_deadline = self._outer_deadline
+        self._outer_deadline = None
+        if outer_deadline is None:
+            cleanup_error = self._restore_signal_state()
+            expired_outer_deadline = None
+            expired_outer_elapsed_seconds = 0.0
+
+        else:
+            outer_deadline._inner_deadline = None
+            cleanup_error, expired_outer_deadline, expired_outer_elapsed_seconds = self._restore_outer_signal_state(
+                outer_deadline=outer_deadline
+            )
+
         if cleanup_error is not None:
             if exc_value is None:
                 raise cleanup_error
@@ -267,12 +365,51 @@ class SystemDeadline(Deadline):
 
         if exc_value is None:
             self.raise_if_expired()
+            if expired_outer_deadline is not None:
+                expired_outer_deadline._raise_timeout_expired_error(elapsed_seconds=expired_outer_elapsed_seconds)
 
         return None
 
+    @staticmethod
+    def _find_active_deadline(*, signal_handler: object) -> SystemDeadline | None:
+        """
+        Find the active `SystemDeadline` that owns `signal_handler`, if any.
+
+        Args:
+            signal_handler (object): Current SIGALRM handler.
+
+        Returns:
+            SystemDeadline | None: The active deadline whose timeout handler is installed, or `None`.
+        """
+        owner = getattr(signal_handler, '__self__', None)
+        if not isinstance(owner, SystemDeadline) or not owner._active:
+            return None
+
+        if getattr(signal_handler, '__func__', None) is not SystemDeadline._handle_timeout:
+            return None
+
+        return owner
+
+    def _next_expiry(self) -> tuple[float, SystemDeadline, float]:
+        """
+        Compute the soonest expiry across this deadline and its enclosing active deadlines.
+
+        Returns:
+            tuple[float, SystemDeadline, float]: Seconds until the soonest expiry, the deadline that expires, and that
+            deadline's elapsed seconds.
+        """
+        elapsed_seconds = self.elapsed_seconds
+        soonest = (max(0.0, self._seconds.value - elapsed_seconds), self, elapsed_seconds)
+        if self._outer_deadline is not None:
+            outer_soonest = self._outer_deadline._next_expiry()
+            if outer_soonest[0] < soonest[0]:
+                soonest = outer_soonest
+
+        return soonest
+
     def _handle_timeout(self, _signal_number: int, _frame: FrameType | None) -> None:
         """
-        Raise a `TimeoutExpiredError` when the Unix SIGALRM signal is received.
+        Raise a `TimeoutExpiredError` for the deadline the timer was armed for when SIGALRM is received.
 
         Args:
             _signal_number (int): Signal number received.
@@ -281,7 +418,8 @@ class SystemDeadline(Deadline):
         Raises:
             TimeoutExpiredError: Always raised when the signal is received.
         """
-        self._raise_timeout_expired_error(elapsed_seconds=self.elapsed_seconds)
+        timer_owner = self._timer_owner
+        timer_owner._raise_timeout_expired_error(elapsed_seconds=timer_owner.elapsed_seconds)
 
     def _raise_timeout_expired_error(self, *, elapsed_seconds: float) -> NoReturn:
         """
@@ -315,3 +453,34 @@ class SystemDeadline(Deadline):
             return error
 
         return None
+
+    def _restore_outer_signal_state(
+        self,
+        *,
+        outer_deadline: SystemDeadline,
+    ) -> tuple[BaseException | None, SystemDeadline | None, float]:
+        """
+        Disarm this deadline's timer, reinstall the enclosing deadline handler, and re-arm its timer.
+
+        Args:
+            outer_deadline (SystemDeadline): Enclosing active deadline whose handler was replaced.
+
+        Returns:
+            tuple[BaseException | None, SystemDeadline | None, float]: Any cleanup exception, the enclosing deadline
+            that already expired (if any), and its elapsed seconds.
+        """
+        try:
+            signal_module.setitimer(signal_module.ITIMER_REAL, 0.0)
+            signal_module.signal(signal_module.SIGALRM, self._previous_signal_handler)
+
+            timer_seconds, timer_owner, timer_owner_elapsed_seconds = outer_deadline._next_expiry()
+            if timer_seconds == 0.0:
+                return None, timer_owner, timer_owner_elapsed_seconds
+
+            outer_deadline._timer_owner = timer_owner
+            signal_module.setitimer(signal_module.ITIMER_REAL, timer_seconds)
+
+        except BaseException as error:
+            return error, None, 0.0
+
+        return None, None, 0.0

@@ -8,6 +8,7 @@ Use this file when choosing Clock Pattern imports or replacing direct time, slee
 from clock_pattern import (
     Clock,
     Deadline,
+    DeadlineAsync,
     MonotonicClock,
     Poller,
     PollerAsync,
@@ -18,6 +19,7 @@ from clock_pattern import (
     Stopwatch,
     SystemClock,
     SystemDeadline,
+    SystemDeadlineAsync,
     SystemMonotonicClock,
     SystemPoller,
     SystemPollerAsync,
@@ -123,14 +125,17 @@ print(stopwatch.elapsed_seconds)
 
 ## Deadlines
 
-Use `Deadline` as the injectable contract. Create a production timeout with `SystemDeadline(seconds=..., monotonic_clock=...)`.
+Use `Deadline` / `DeadlineAsync` as the injectable contracts. Create a production timeout with `SystemDeadline(seconds=..., monotonic_clock=...)` in sync code or `SystemDeadlineAsync(...)` in asyncio code.
 
 - `.elapsed_seconds` and `.remaining_seconds` expose timing state.
 - `.expired` reports whether the timeout has elapsed.
 - `.raise_if_expired()` raises `TimeoutExpiredError` after expiry; `error.elapsed_seconds` contains the measured elapsed duration as a float.
+- The countdown starts at construction, not on context entry. `.restart()` makes the full duration available again and re-arms an active context.
 - `SystemDeadline` context managers interrupt Python code and interruptible system calls with a Unix main-thread `SIGALRM` timer.
-- Context use cannot run on Windows or a worker thread, be nested, or replace another `SIGALRM` owner.
+- `SystemDeadline` contexts can be nested; the soonest active expiry fires. Context use cannot run on Windows or a worker thread, or replace a `SIGALRM` owner that is not a `SystemDeadline`.
+- The signal-raised error can surface anywhere in the block, including `finally`; keep must-run cleanup outside it.
 - Long-running C code may delay signal handling; properties and `raise_if_expired()` remain cooperative outside a context.
+- `SystemDeadlineAsync` cancels an `async with` block via `asyncio.timeout()` semantics, raising `TimeoutExpiredError`; it works on any platform and nests freely.
 
 ```python unix
 from clock_pattern import SystemDeadline, SystemMonotonicClock, TimeoutExpiredError

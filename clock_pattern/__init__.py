@@ -1,7 +1,7 @@
 __version__ = '0.13.0'
 
 from .clocks import Clock, SystemClock, UtcClock
-from .deadlines import Deadline, SystemDeadline, TimeoutExpiredError
+from .deadlines import Deadline, DeadlineAsync, SystemDeadline, SystemDeadlineAsync, TimeoutExpiredError
 from .monotonic_clocks import MonotonicClock, SystemMonotonicClock
 from .pollers import Poller, PollerAsync, SystemPoller, SystemPollerAsync
 from .retriers import Retrier, RetrierAsync, SystemRetrier, SystemRetrierAsync
@@ -11,6 +11,7 @@ from .stopwatches import Stopwatch, SystemStopwatch
 __all__ = (
     'Clock',
     'Deadline',
+    'DeadlineAsync',
     'MonotonicClock',
     'Poller',
     'PollerAsync',
@@ -21,6 +22,7 @@ __all__ = (
     'Stopwatch',
     'SystemClock',
     'SystemDeadline',
+    'SystemDeadlineAsync',
     'SystemMonotonicClock',
     'SystemPoller',
     'SystemPollerAsync',

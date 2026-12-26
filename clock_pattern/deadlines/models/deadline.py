@@ -101,5 +101,33 @@ class Deadline(AbstractContextManager['Deadline']):
         monotonic_clock = MockMonotonicClock()
         deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
         monotonic_clock.advance(seconds=1)
+
+        try:
+            deadline.raise_if_expired()
+        except TimeoutError as error:
+            print(error)
+        # >>> Deadline expired after <<<1.0>>> seconds.
+        ```
+        """
+
+    @abstractmethod
+    def restart(self) -> None:
+        """
+        Restart the countdown so the full configured duration is available again.
+
+        Deadlines start counting when they are created. Call `restart()` when the deadline is created ahead of the work
+        it guards and the countdown should begin later.
+
+        Example:
+        ```python
+        from clock_pattern import SystemDeadline
+        from clock_pattern.monotonic_clocks.testing import MockMonotonicClock
+
+        monotonic_clock = MockMonotonicClock()
+        deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
+        monotonic_clock.advance(seconds=0.75)
+        deadline.restart()
+        print(deadline.remaining_seconds)
+        # >>> 1.0
         ```
         """

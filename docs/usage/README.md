@@ -121,7 +121,7 @@ Its `minimum_duration()` context pads successful work and ordinary errors, but p
 
 ## Measure Elapsed Time And Deadlines
 
-Use `Stopwatch` as the injectable elapsed-time contract and `SystemStopwatch` in production. Use `Deadline` as the injectable timeout contract, and `SystemDeadline` for a production monotonic deadline.
+Use `Stopwatch` as the injectable elapsed-time contract and `SystemStopwatch` in production. Use `Deadline` / `DeadlineAsync` as the injectable timeout contracts, `SystemDeadline` for a production monotonic deadline in synchronous code, and `SystemDeadlineAsync` in asyncio code.
 
 ```python
 from clock_pattern import SystemMonotonicClock, SystemStopwatch
@@ -141,7 +141,18 @@ with SystemDeadline(seconds=5, monotonic_clock=monotonic_clock):
     pass
 ```
 
-`SystemDeadline` context managers use `SIGALRM` to interrupt Python code and interruptible system calls. They require a Unix main thread, cannot be nested or replace an existing alarm, and may be delayed by C code that does not return control to the Python interpreter. Reading deadline properties or calling `raise_if_expired()` outside a context remains cooperative and works without signal interruption. When expiry is observed, `TimeoutExpiredError.elapsed_seconds` contains the measured elapsed duration as a float.
+A deadline starts counting when it is **created**, not when its context is entered. Call `restart()` to make the full duration available again, for example right before entering the context; inside an active context it also re-arms the timeout.
+
+`SystemDeadline` context managers use `SIGALRM` to interrupt Python code and interruptible system calls. They require a Unix main thread and may be delayed by C code that does not return control to the Python interpreter. `SystemDeadline` contexts can be nested: the timer fires for whichever active deadline expires first, and the enclosing deadline's timer is re-armed when an inner context exits. They refuse to replace a `SIGALRM` handler or timer installed by other code, such as `pytest-timeout` in signal mode. Because the `TimeoutExpiredError` is raised from a signal handler, it can surface anywhere in the managed block, including inside `finally` blocks, so keep cleanup that must not be interrupted outside the block. Reading deadline properties or calling `raise_if_expired()` outside a context remains cooperative and works without signal interruption. When expiry is observed, `TimeoutExpiredError.elapsed_seconds` contains the measured elapsed duration as a float.
+
+`SystemDeadlineAsync` cancels the managed `async with` block with `asyncio.timeout()` semantics and reports it as `TimeoutExpiredError`. It does not use signals, so it works on every platform, in any thread running an event loop, and nests freely:
+
+```python
+from clock_pattern import SystemDeadlineAsync, SystemMonotonicClock
+
+async with SystemDeadlineAsync(seconds=5, monotonic_clock=SystemMonotonicClock()):
+    pass
+```
 
 ## Poll And Retry
 

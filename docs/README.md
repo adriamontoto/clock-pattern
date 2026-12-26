@@ -28,6 +28,7 @@ package:
 ```python
 from clock_pattern import (
     Deadline,
+    DeadlineAsync,
     MonotonicClock,
     Poller,
     PollerAsync,
@@ -37,6 +38,7 @@ from clock_pattern import (
     SleeperAsync,
     Stopwatch,
     SystemDeadline,
+    SystemDeadlineAsync,
     SystemMonotonicClock,
     SystemPoller,
     SystemPollerAsync,
@@ -53,7 +55,7 @@ Contracts can instead be imported from their owning `models` packages when that 
 
 ```python
 from clock_pattern.clocks.models import Clock
-from clock_pattern.deadlines.models import Deadline
+from clock_pattern.deadlines.models import Deadline, DeadlineAsync
 from clock_pattern.monotonic_clocks.models import MonotonicClock
 from clock_pattern.pollers.models import Poller, PollerAsync
 from clock_pattern.retriers.models import Retrier, RetrierAsync

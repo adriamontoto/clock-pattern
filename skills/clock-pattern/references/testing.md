@@ -6,7 +6,7 @@ Use this file when writing deterministic tests for code that depends on Clock Pa
 
 ```python
 from clock_pattern.clocks.testing import FixedClock, MockClock
-from clock_pattern.deadlines.testing import MockDeadline
+from clock_pattern.deadlines.testing import MockDeadline, MockDeadlineAsync
 from clock_pattern.monotonic_clocks.testing import MockMonotonicClock
 from clock_pattern.pollers.testing import MockPoller, MockPollerAsync
 from clock_pattern.retriers.testing import MockRetrier, MockRetrierAsync
@@ -21,7 +21,7 @@ from clock_pattern.stopwatches.testing import MockStopwatch
 | `FixedClock` | The test needs one stable datetime and date. |
 | `MockClock` | The test needs prepared return values (or per-call sequences) and call assertions. Use `strict=True` to reject naive datetimes. |
 | `MockMonotonicClock` | The test needs deterministic elapsed time. |
-| `MockDeadline` | A unit accepts an injected deadline. |
+| `MockDeadline` / `MockDeadlineAsync` | A unit accepts an injected deadline. |
 | `MockStopwatch` | A unit accepts an injected stopwatch. |
 | `MockSleeper` / `MockSleeperAsync` | The test needs sleep assertions without real waiting. |
 | `MockPoller` / `MockPollerAsync` | A service depends on polling but the unit test should not poll. |

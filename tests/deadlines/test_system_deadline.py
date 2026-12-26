@@ -296,7 +296,7 @@ def test_system_deadline_enter_method_rejects_existing_signal_timer() -> None:
 
 
 @mark.unit_testing
-def test_system_deadline_enter_method_rejects_nested_deadlines() -> None:
+def test_system_deadline_enter_method_rejects_foreign_handler_inside_active_deadline() -> None:
     outer_deadline = SystemDeadline(seconds=2, monotonic_clock=MockMonotonicClock())
     inner_deadline = SystemDeadline(seconds=1, monotonic_clock=MockMonotonicClock())
 
@@ -467,3 +467,246 @@ def test_system_deadline_seconds_positive_random_value() -> None:
     deadline = SystemDeadline(seconds=seconds, monotonic_clock=MockMonotonicClock())
 
     assert deadline.remaining_seconds == seconds
+
+
+@contextmanager
+def _mock_nested_signal_timeout(*, outer_deadline: SystemDeadline) -> Generator[tuple[Mock, Mock], None, None]:
+    with _mock_signal_timeout() as (getsignal_mock, getitimer_mock, signal_mock, setitimer_mock), outer_deadline:
+        getsignal_mock.return_value = outer_deadline._handle_timeout
+        getitimer_mock.return_value = (outer_deadline.remaining_seconds, 0.0)
+        signal_mock.reset_mock()
+        setitimer_mock.reset_mock()
+        yield signal_mock, setitimer_mock
+
+
+@mark.unit_testing
+def test_system_deadline_restart_method_resets_elapsed_seconds() -> None:
+    monotonic_clock = MockMonotonicClock()
+    deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
+    monotonic_clock.advance(seconds=0.75)
+
+    deadline.restart()
+
+    assert deadline.elapsed_seconds == 0.0
+    assert deadline.remaining_seconds == 1.0
+
+
+@mark.unit_testing
+def test_system_deadline_restart_method_revives_expired_deadline_before_entry() -> None:
+    monotonic_clock = MockMonotonicClock()
+    deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
+    monotonic_clock.advance(seconds=5)
+
+    deadline.restart()
+
+    with _mock_signal_timeout() as (_, _, _, setitimer_mock), deadline:
+        pass
+
+    assert setitimer_mock.call_args_list == [call(0, 1.0), call(0, 0.0, 0.0)]
+
+
+@mark.unit_testing
+def test_system_deadline_restart_method_rearms_timer_inside_context() -> None:
+    monotonic_clock = MockMonotonicClock()
+    deadline = SystemDeadline(seconds=2, monotonic_clock=monotonic_clock)
+
+    with _mock_signal_timeout() as (_, _, _, setitimer_mock), deadline:
+        monotonic_clock.advance(seconds=1.5)
+        deadline.restart()
+
+    assert setitimer_mock.call_args_list == [call(0, 2.0), call(0, 2.0), call(0, 0.0, 0.0)]
+
+
+@mark.unit_testing
+def test_system_deadline_restart_method_on_outer_deadline_rearms_from_innermost_deadline() -> None:
+    monotonic_clock = MockMonotonicClock()
+    outer_deadline = SystemDeadline(seconds=2, monotonic_clock=monotonic_clock)
+    inner_deadline = SystemDeadline(seconds=0.5, monotonic_clock=monotonic_clock)
+
+    with _mock_nested_signal_timeout(outer_deadline=outer_deadline) as (_, setitimer_mock), inner_deadline:
+        monotonic_clock.advance(seconds=0.25)
+        outer_deadline.restart()
+
+        assert setitimer_mock.call_args_list[-1] == call(0, 0.25)
+
+
+@mark.unit_testing
+def test_system_deadline_restart_method_raises_when_enclosing_deadline_expired() -> None:
+    monotonic_clock = MockMonotonicClock()
+    outer_deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
+    inner_deadline = SystemDeadline(seconds=5, monotonic_clock=monotonic_clock)
+
+    with (
+        assert_raises(expected_exception=TimeoutExpiredError, match=r'Deadline expired after <<<1.0>>> seconds\.'),
+        _mock_nested_signal_timeout(outer_deadline=outer_deadline),
+        inner_deadline,
+    ):
+        monotonic_clock.advance(seconds=1)
+        inner_deadline.restart()
+
+
+@mark.unit_testing
+def test_system_deadline_enter_method_nested_deadline_arms_soonest_expiry() -> None:
+    monotonic_clock = MockMonotonicClock()
+    outer_deadline = SystemDeadline(seconds=2, monotonic_clock=monotonic_clock)
+    inner_deadline = SystemDeadline(seconds=0.5, monotonic_clock=monotonic_clock)
+
+    with _mock_nested_signal_timeout(outer_deadline=outer_deadline) as (signal_mock, setitimer_mock):
+        with inner_deadline:
+            assert setitimer_mock.call_args_list == [call(0, 0.5)]
+            assert signal_mock.call_args_list == [call(14, inner_deadline._handle_timeout)]
+
+        assert signal_mock.call_args_list[-1] == call(14, outer_deadline._handle_timeout)
+        assert setitimer_mock.call_args_list[1:] == [call(0, 0.0), call(0, 2.0)]
+
+
+@mark.unit_testing
+def test_system_deadline_enter_method_nested_deadline_keeps_outer_expiry_when_it_is_sooner() -> None:
+    monotonic_clock = MockMonotonicClock()
+    outer_deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
+    inner_deadline = SystemDeadline(seconds=5, monotonic_clock=monotonic_clock)
+
+    with _mock_nested_signal_timeout(outer_deadline=outer_deadline) as (_, setitimer_mock):
+        with inner_deadline:
+            monotonic_clock.advance(seconds=0.25)
+
+        assert setitimer_mock.call_args_list == [call(0, 1.0), call(0, 0.0), call(0, 0.75)]
+
+
+@mark.unit_testing
+def test_system_deadline_enter_method_raises_when_enclosing_deadline_already_expired() -> None:
+    monotonic_clock = MockMonotonicClock()
+    outer_deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
+    inner_deadline = SystemDeadline(seconds=5, monotonic_clock=monotonic_clock)
+
+    with (
+        assert_raises(expected_exception=TimeoutExpiredError, match=r'Deadline expired after <<<1.0>>> seconds\.'),
+        _mock_nested_signal_timeout(outer_deadline=outer_deadline) as (signal_mock, setitimer_mock),
+    ):
+        monotonic_clock.advance(seconds=1)
+        with (
+            assert_raises(expected_exception=TimeoutExpiredError, match=r'Deadline expired after <<<1.0>>> seconds\.'),
+            inner_deadline,
+        ):
+            raise AssertionError('expired deadline body must not run')
+
+        assert signal_mock.call_args_list[-1] == call(14, outer_deadline._handle_timeout)
+        setitimer_mock.assert_not_called()
+        assert outer_deadline._inner_deadline is None
+
+
+@mark.unit_testing
+def test_system_deadline_exit_method_raises_enclosing_expiry_after_successful_nested_block() -> None:
+    monotonic_clock = MockMonotonicClock()
+    outer_deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
+    inner_deadline = SystemDeadline(seconds=5, monotonic_clock=monotonic_clock)
+
+    with (
+        assert_raises(expected_exception=TimeoutExpiredError, match=r'Deadline expired after <<<2.0>>> seconds\.'),
+        _mock_nested_signal_timeout(outer_deadline=outer_deadline) as (_, setitimer_mock),
+    ):
+        with (
+            assert_raises(expected_exception=TimeoutExpiredError, match=r'Deadline expired after <<<2.0>>> seconds\.'),
+            inner_deadline,
+        ):
+            monotonic_clock.advance(seconds=2)
+
+        assert setitimer_mock.call_args_list == [call(0, 1.0), call(0, 0.0)]
+
+
+@mark.unit_testing
+def test_system_deadline_exit_method_preserves_nested_block_error_after_enclosing_expiry() -> None:
+    monotonic_clock = MockMonotonicClock()
+    outer_deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
+    inner_deadline = SystemDeadline(seconds=5, monotonic_clock=monotonic_clock)
+
+    with (
+        assert_raises(expected_exception=RuntimeError, match=r'block failed'),
+        _mock_nested_signal_timeout(outer_deadline=outer_deadline),
+        inner_deadline,
+    ):
+        monotonic_clock.advance(seconds=2)
+        raise RuntimeError('block failed')
+
+
+@mark.unit_testing
+def test_system_deadline_exit_method_preserves_nested_block_error_if_cleanup_fails() -> None:
+    monotonic_clock = MockMonotonicClock()
+    outer_deadline = SystemDeadline(seconds=2, monotonic_clock=monotonic_clock)
+    inner_deadline = SystemDeadline(seconds=1, monotonic_clock=monotonic_clock)
+
+    with (
+        assert_raises(expected_exception=RuntimeError, match=r'block failed') as exception_info,
+        _mock_nested_signal_timeout(outer_deadline=outer_deadline) as (_, setitimer_mock),
+        inner_deadline,
+    ):
+        setitimer_mock.side_effect = [OSError('timer cleanup failed'), None]
+        raise RuntimeError('block failed')
+
+    assert exception_info.value.__notes__ == ["SystemDeadline signal cleanup failed: OSError('timer cleanup failed')"]
+
+
+@mark.unit_testing
+def test_system_deadline_enter_method_rejects_handler_of_inactive_deadline() -> None:
+    stale_deadline = SystemDeadline(seconds=1, monotonic_clock=MockMonotonicClock())
+    deadline = SystemDeadline(seconds=1, monotonic_clock=MockMonotonicClock())
+
+    with (
+        _mock_signal_timeout() as (getsignal_mock, _, _, _),
+        assert_raises(
+            expected_exception=RuntimeError,
+            match=r'SystemDeadline context manager cannot replace an existing SIGALRM handler or timer.',
+        ),
+    ):
+        getsignal_mock.return_value = stale_deadline._handle_timeout
+        with deadline:
+            pass
+
+
+@mark.unit_testing
+def test_system_deadline_enter_method_rejects_other_method_of_active_deadline_as_handler() -> None:
+    outer_deadline = SystemDeadline(seconds=2, monotonic_clock=MockMonotonicClock())
+    inner_deadline = SystemDeadline(seconds=1, monotonic_clock=MockMonotonicClock())
+
+    with _mock_signal_timeout() as (getsignal_mock, _, _, _), outer_deadline:
+        getsignal_mock.return_value = outer_deadline.restart
+        with (
+            assert_raises(
+                expected_exception=RuntimeError,
+                match=r'SystemDeadline context manager cannot replace an existing SIGALRM handler or timer.',
+            ),
+            inner_deadline,
+        ):
+            pass
+
+
+@mark.unit_testing
+@mark.skipif(not _SIGNAL_TIMEOUT_SUPPORTED, reason='Unix signal timeout required')
+def test_system_deadline_nested_context_interrupts_with_inner_deadline_and_rearms_outer() -> None:
+    with SystemDeadline(seconds=5, monotonic_clock=SystemMonotonicClock()) as outer_deadline:
+        inner_deadline = SystemDeadline(seconds=0.05, monotonic_clock=SystemMonotonicClock())
+        with assert_raises(expected_exception=TimeoutExpiredError) as exception_info, inner_deadline:
+            sleep(2)
+
+        remaining_timer_seconds, _ = signal_module.getitimer(signal_module.ITIMER_REAL)
+
+        assert exception_info.value.elapsed_seconds < 1.0
+        assert signal_module.getsignal(signal_module.SIGALRM) == outer_deadline._handle_timeout
+        assert 0.0 < remaining_timer_seconds <= 5.0
+
+    assert signal_module.getsignal(signal_module.SIGALRM) == signal_module.SIG_DFL
+    assert signal_module.getitimer(signal_module.ITIMER_REAL) == (0.0, 0.0)
+
+
+@mark.unit_testing
+@mark.skipif(not _SIGNAL_TIMEOUT_SUPPORTED, reason='Unix signal timeout required')
+def test_system_deadline_nested_context_interrupts_with_outer_deadline_when_it_expires_first() -> None:
+    outer_deadline = SystemDeadline(seconds=0.05, monotonic_clock=SystemMonotonicClock())
+
+    with assert_raises(expected_exception=TimeoutExpiredError) as exception_info, outer_deadline:  # noqa: SIM117
+        with SystemDeadline(seconds=5, monotonic_clock=SystemMonotonicClock()):
+            sleep(2)
+
+    assert 0.05 <= exception_info.value.elapsed_seconds < 1.0
+    assert outer_deadline.expired is True
+    assert signal_module.getsignal(signal_module.SIGALRM) == signal_module.SIG_DFL

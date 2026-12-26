@@ -276,3 +276,28 @@ def test_mock_deadline_advance_method_non_finite_value() -> None:
         match=r'MockDeadline seconds <<<inf>>> must be finite and representable as a float.',
     ):
         MockDeadline(seconds=1).advance(seconds=float('inf'))
+
+
+@mark.unit_testing
+def test_mock_deadline_restart_method_resets_elapsed_seconds() -> None:
+    deadline = MockDeadline(seconds=2, elapsed_seconds=3)
+
+    deadline.restart()
+
+    assert deadline.elapsed_seconds == 0.0
+    assert deadline.remaining_seconds == 2.0
+    assert deadline.expired is False
+    deadline.assert_restart_method_was_called_once()
+
+
+@mark.unit_testing
+def test_mock_deadline_assert_restart_method_was_not_called() -> None:
+    deadline = MockDeadline(seconds=1)
+
+    deadline.assert_restart_method_was_not_called()
+    deadline.restart()
+
+    with assert_raises(
+        expected_exception=AssertionError, match=r"Expected 'mock' to not have been called. Called 1 times."
+    ):  # noqa: E501
+        deadline.assert_restart_method_was_not_called()
