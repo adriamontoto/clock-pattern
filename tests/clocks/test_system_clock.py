@@ -34,7 +34,7 @@ def test_system_clock_invalid_timezone_type() -> None:
         expected_exception=TypeError,
         match=r'SystemClock timezone <<<.*>>> must be a string. Got <<<.*>>> type.',
     ):
-        SystemClock(timezone=StringTimezoneMother.invalid_type())
+        SystemClock(timezone=StringTimezoneMother.invalid_type(remove_types=(tzinfo,)))
 
 
 @mark.unit_testing
