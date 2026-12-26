@@ -170,3 +170,130 @@ def test_mock_clock_today_method_when_assert_today_method_was_not_called_is_call
         match=r'Expected \'mock\' to not have been called. Called 1 times.\nCalls: \[call\(\)\].',
     ):
         clock.assert_today_method_was_not_called()
+
+
+@mark.unit_testing
+def test_mock_clock_prepare_now_method_return_values_returns_values_in_order_then_repeats_last() -> None:
+    first = datetime(year=1999, month=1, day=1, tzinfo=UTC)
+    second = datetime(year=1999, month=1, day=2, tzinfo=UTC)
+    clock = MockClock()
+
+    clock.prepare_now_method_return_values(values=[first, second])
+
+    assert [clock.now(), clock.now(), clock.now()] == [first, second, second]
+
+
+@mark.unit_testing
+def test_mock_clock_prepare_now_method_return_values_normalizes_naive_values_to_utc() -> None:
+    clock = MockClock()
+
+    clock.prepare_now_method_return_values(values=(datetime(year=1999, month=1, day=1),))  # noqa: DTZ001
+
+    assert clock.now() == datetime(year=1999, month=1, day=1, tzinfo=UTC)
+
+
+@mark.unit_testing
+def test_mock_clock_prepare_now_method_return_value_replaces_prepared_sequence() -> None:
+    replacement = datetime(year=2000, month=1, day=1, tzinfo=UTC)
+    clock = MockClock()
+    clock.prepare_now_method_return_values(values=[datetime(year=1999, month=1, day=1, tzinfo=UTC)] * 3)
+
+    clock.prepare_now_method_return_value(now=replacement)
+
+    assert clock.now() == replacement
+    assert clock.now() == replacement
+
+
+@mark.unit_testing
+def test_mock_clock_prepare_now_method_return_values_invalid_container_type() -> None:
+    with assert_raises(
+        expected_exception=TypeError,
+        match=r'MockClock values <<<abc>>> must be a list or tuple of datetimes. Got <<<str>>> type.',
+    ):
+        MockClock().prepare_now_method_return_values(values='abc')  # type: ignore[ty:invalid-argument-type]
+
+
+@mark.unit_testing
+def test_mock_clock_prepare_now_method_return_values_empty() -> None:
+    with assert_raises(
+        expected_exception=ValueError,
+        match=r'MockClock values <<<\[\]>>> must contain at least one datetime.',
+    ):
+        MockClock().prepare_now_method_return_values(values=[])
+
+
+@mark.unit_testing
+def test_mock_clock_prepare_now_method_return_values_invalid_item_type() -> None:
+    with assert_raises(
+        expected_exception=TypeError,
+        match=r'MockClock values <<<1>>> must be a datetime. Got <<<int>>> type.',
+    ):
+        MockClock().prepare_now_method_return_values(values=[1])  # type: ignore[ty:invalid-argument-type]
+
+
+@mark.unit_testing
+def test_mock_clock_prepare_today_method_return_values_returns_values_in_order_then_repeats_last() -> None:
+    first = date(year=1999, month=12, day=31)
+    second = date(year=2000, month=1, day=1)
+    clock = MockClock()
+
+    clock.prepare_today_method_return_values(values=(first, second))
+
+    assert [clock.today(), clock.today(), clock.today()] == [first, second, second]
+
+
+@mark.unit_testing
+def test_mock_clock_prepare_today_method_return_values_empty() -> None:
+    with assert_raises(
+        expected_exception=ValueError,
+        match=r'MockClock values <<<\(\)>>> must contain at least one date.',
+    ):
+        MockClock().prepare_today_method_return_values(values=())
+
+
+@mark.unit_testing
+def test_mock_clock_prepare_today_method_return_values_invalid_item_type() -> None:
+    with assert_raises(
+        expected_exception=TypeError,
+        match=r'MockClock values <<<1999-01-01>>> must be a date. Got <<<str>>> type.',
+    ):
+        MockClock().prepare_today_method_return_values(values=['1999-01-01'])  # type: ignore[ty:invalid-argument-type]
+
+
+@mark.unit_testing
+def test_mock_clock_strict_mode_rejects_naive_datetime() -> None:
+    with assert_raises(
+        expected_exception=ValueError,
+        match=r'MockClock now <<<1999-01-01 00:00:00>>> must be timezone-aware when strict mode is enabled.',
+    ):
+        MockClock(strict=True).prepare_now_method_return_value(now=datetime(year=1999, month=1, day=1))  # noqa: DTZ001
+
+
+@mark.unit_testing
+def test_mock_clock_strict_mode_rejects_naive_datetime_in_sequence() -> None:
+    with assert_raises(
+        expected_exception=ValueError,
+        match=r'MockClock values <<<1999-01-02 00:00:00>>> must be timezone-aware when strict mode is enabled.',
+    ):
+        MockClock(strict=True).prepare_now_method_return_values(
+            values=[datetime(year=1999, month=1, day=1, tzinfo=UTC), datetime(year=1999, month=1, day=2)],  # noqa: DTZ001
+        )
+
+
+@mark.unit_testing
+def test_mock_clock_strict_mode_accepts_aware_datetime() -> None:
+    aware = datetime(year=1999, month=1, day=1, tzinfo=UTC)
+    clock = MockClock(strict=True)
+
+    clock.prepare_now_method_return_value(now=aware)
+
+    assert clock.now() is aware
+
+
+@mark.unit_testing
+def test_mock_clock_strict_invalid_type() -> None:
+    with assert_raises(
+        expected_exception=TypeError,
+        match=r'MockClock strict <<<1>>> must be a boolean. Got <<<int>>> type.',
+    ):
+        MockClock(strict=1)  # type: ignore[ty:invalid-argument-type]

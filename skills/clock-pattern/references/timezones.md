@@ -47,7 +47,7 @@ behavior under test.
 ## Test Clock Timezones
 
 `FixedClock` and `MockClock.prepare_now_method_return_value()` normalize naive datetimes to UTC. Timezone-aware
-datetimes are preserved.
+datetimes are preserved. `MockClock(strict=True)` rejects naive datetimes instead.
 
 ```python
 from datetime import datetime

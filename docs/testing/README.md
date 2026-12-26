@@ -7,7 +7,7 @@ Clock Pattern is most useful when tests need stable time. Instead of freezing gl
 | Test clock | Use when | Behavior |
 | --- | --- | --- |
 | `FixedClock` | The test needs one stable datetime and date. | Returns the configured instant and date until explicitly adjusted. |
-| `MockClock` | The test also needs call assertions. | Requires prepared return values and records `now()` / `today()` calls. |
+| `MockClock` | The test also needs call assertions. | Requires prepared return values (or sequences) and records `now()` / `today()` calls. |
 | `MockMonotonicClock` | The test needs deterministic elapsed time. | Advances only when the test tells it to. |
 | `MockDeadline` | The unit depends directly on a deadline. | Advances explicitly and records expiry checks. |
 | `MockSleeper` / `MockSleeperAsync` | The test needs sleep assertions without real waiting. | Records sleep calls and advances a mock monotonic clock. |
@@ -67,6 +67,23 @@ clock.assert_now_method_was_not_called()
 ```
 
 `MockClock.now()` must be prepared with `prepare_now_method_return_value()`. `MockClock.today()` must be prepared with `prepare_today_method_return_value()`. Calling either method before preparing it raises a validation error.
+
+To return a different value on each call, use `prepare_now_method_return_values()` or `prepare_today_method_return_values()`. Values are returned in order and the last one is repeated afterwards. Naive datetimes are normalized to UTC; create the clock with `MockClock(strict=True)` to reject them instead, so tests catch code that relies on naive datetimes:
+
+```python
+from datetime import UTC, datetime
+
+from clock_pattern.clocks.testing import MockClock
+
+clock = MockClock(strict=True)
+clock.prepare_now_method_return_values(
+    values=[datetime(2025, 1, 7, 9, tzinfo=UTC), datetime(2025, 1, 7, 10, tzinfo=UTC)],
+)
+
+assert clock.now().hour == 9
+assert clock.now().hour == 10
+assert clock.now().hour == 10
+```
 
 ## Elapsed-Time Test Doubles
 

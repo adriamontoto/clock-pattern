@@ -18,7 +18,7 @@ from clock_pattern.sleepers.testing import MockSleeper, MockSleeperAsync
 | Test double | Use when |
 | --- | --- |
 | `FixedClock` | The test needs one stable datetime and date. |
-| `MockClock` | The test needs prepared return values and call assertions. |
+| `MockClock` | The test needs prepared return values (or per-call sequences) and call assertions. Use `strict=True` to reject naive datetimes. |
 | `MockMonotonicClock` | The test needs deterministic elapsed time. |
 | `MockDeadline` | A unit accepts an injected deadline. |
 | `MockSleeper` / `MockSleeperAsync` | The test needs sleep assertions without real waiting. |
