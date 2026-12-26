@@ -1,0 +1,45 @@
+name: Coverage Comment
+
+# Only for pull requests from forks: their CI Pipeline has a read-only token, so it stores the coverage comment as an
+# artifact and this workflow posts it. Other pull requests get the comment directly from the CI Pipeline.
+# This workflow has write permissions: never check out or run pull request code here.
+on:
+  workflow_run:
+    workflows: [CI Pipeline]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}-${{ github.event.workflow_run.event }}
+  cancel-in-progress: true
+
+jobs:
+  post-coverage-comment:
+    name: Post Coverage Comment Workflow
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name != github.repository
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+
+    steps:
+      - name: 🛡️ Harden runner
+        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        with:
+          egress-policy: audit
+
+      - name: 💬 Post coverage comment
+        uses: py-cov-action/python-coverage-comment-action@a05be3d2e8a6272d3ef5fb2840ab20368bb2eb71 # v4.3
+        with:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_PR_RUN_ID: ${{ github.event.workflow_run.id }}
+          COMMENT_ARTIFACT_NAME: coverage_comment
+          COMMENT_FILENAME: coverage_comment.txt
